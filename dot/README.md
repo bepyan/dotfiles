@@ -18,4 +18,4 @@ dot/bin/dot apply
 dot/bin/dot doctor
 ```
 
-계약과 동작은 [TECHSPEC.md](TECHSPEC.md).
+계약과 동작은 [TECHSPEC.md](TECHSPEC.md)에 있다.
