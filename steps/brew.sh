@@ -6,6 +6,7 @@ XCODE_DEVELOPER=/Applications/Xcode.app/Contents/Developer
 step_brew_apply() {
   if ! dot::has brew; then
     if ! brew__admin "Homebrew 설치"; then return 0; fi
+    # shellcheck disable=SC2016 # bash -c 안에서 펼친다. 0.11은 -o 뒤의 -c를 인식하지 못한다
     dot::run bash -o pipefail -c 'script=$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh) && NONINTERACTIVE=1 /bin/bash -c "$script"'
     dot_env
   fi
