@@ -279,3 +279,14 @@ orphan_fixture() {
   [ "$status" -eq 1 ]
   has "invalid manifest"
 }
+
+@test "--prune leaves links inside DOT_ROOT alone" {
+  link_conf
+  src in/x
+  ln -s "$DOT_ROOT/in/x" "$DOT_ROOT/in/keep"
+  manifest 'in -> ~/in' 'in/x -> ~/in/a'
+  run "$DOT" apply --prune
+  [ "$status" -eq 1 ]
+  [ -L "$DOT_ROOT/in/keep" ]
+  lacks "orphan"
+}

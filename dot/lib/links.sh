@@ -120,6 +120,8 @@ dot::_links_orphans() {
   done
   for d in ${dirs[@]+"${dirs[@]}"}; do
     if [ ! -d "$d" ]; then continue; fi
+    # 레포 안의 링크는 원본이다. IN_ROOT 항목의 부모를 따라 들어가 지우지 않게 한다.
+    case "$(cd -P "$d" && pwd -P)/" in "$DOT_ROOT"/*) continue ;; esac
     while IFS= read -r l; do
       known=0
       for p in "${DOT__L_PATH[@]}"; do
