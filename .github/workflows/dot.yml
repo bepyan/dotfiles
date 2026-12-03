@@ -1,0 +1,30 @@
+name: dot
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: brew install shellcheck bats-core ripgrep
+
+      - name: shellcheck
+        run: shellcheck dot/bin/dot dot/lib/*.sh steps/*.sh .setup.sh
+
+      - name: bats
+        run: bats dot/tests
+
+      - name: Engine has no repo-specific names
+        run: "! rg -i 'brew|vscode|kakao|claude|rosie' dot/bin dot/lib"
+
+      - name: Apply in a temporary HOME
+        run: |
+          export HOME="$(mktemp -d)"
+          dot/bin/dot apply link
+          dot/bin/dot doctor link
+          dot/bin/dot apply --dry-run </dev/null
