@@ -40,6 +40,7 @@ cask "ghostty"
 cask "gifox"
 cask "helium-browser"
 cask "google-chrome"
+cask "aside"  # CLI는 .setup.main.sh
 cask "thaw"
 cask "notion-calendar"
 cask "notion"
@@ -64,9 +65,6 @@ brew "mkcert"
 
 # rosie: agent skills 관리 CLI (.agents/skills 복원 — .setup.agents.sh)
 brew "withastro/rosie/rosie", trusted: true
-
-# agent-browser: 에이전트용 headless 브라우저 CLI (skill은 rosie.lock, Chrome은 `agent-browser install`)
-brew "agent-browser"
 
 mas "Xcode", id: 497799835
 

@@ -120,6 +120,13 @@ else
     echo -e "${GRAY}---- claude code already installed, skipping${NC}"
 fi
 
+echo -e "\n${YELLOW}---- Setting up Aside CLI${NC}"
+if ! command -v aside &>/dev/null; then
+    curl -fsSL https://releases.aside.com/install.sh | bash
+else
+    echo -e "${GRAY}---- aside already installed, skipping${NC}"
+fi
+
 echo -e "\n${YELLOW}---- Setting up gh${NC}"
 if gh auth status &>/dev/null; then
     echo -e "${GRAY}---- logged in to github${NC}"
