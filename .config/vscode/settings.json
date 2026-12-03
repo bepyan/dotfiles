@@ -27,7 +27,7 @@
   "git.confirmSync": false,
   "git.replaceTagsWhenPull": true,
   "update.showReleaseNotes": false,
-  "workbench.colorTheme": "Vesper",
+  "workbench.colorTheme": "Cursor Dark",
   "workbench.preferredLightColorTheme": "Vesper",
   "workbench.preferredDarkColorTheme": "Vesper",
   "workbench.iconTheme": "material-icon-theme",
