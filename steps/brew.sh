@@ -1,0 +1,92 @@
+# shellcheck shell=bash
+# Homebrew 패키지·앱·에디터 확장과 Xcode 초기 설정. 목록은 .brewfile, .brewfile.vscode.
+
+XCODE_DEVELOPER=/Applications/Xcode.app/Contents/Developer
+
+step_brew_apply() {
+  if ! dot::has brew; then
+    if ! brew__admin "Homebrew 설치"; then return 0; fi
+    dot::run bash -o pipefail -c 'script=$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh) && NONINTERACTIVE=1 /bin/bash -c "$script"'
+    dot_env
+  fi
+
+  dot::run brew analytics off
+  dot::run brew bundle install --no-upgrade -v --file=.brewfile
+  dot::run brew bundle install --no-upgrade -v --jobs 1 --file=.brewfile.vscode
+  dot::run env HOMEBREW_BUNDLE_VSCODE_COMMAND=cursor brew bundle install --no-upgrade -v --jobs 1 --file=.brewfile.vscode
+
+  # .brewfile.vscode를 넘기면 거의 모든 패키지가 제거 대상이 된다.
+  if [ "$DOT_PRUNE" = 1 ]; then
+    dot::run brew bundle cleanup --force --file=.brewfile
+  else
+    brew__report_cleanup
+  fi
+
+  brew__xcode
+}
+
+step_brew_update() {
+  dot::run brew update
+  dot::run brew upgrade
+  dot::run brew cu --all --cleanup --yes
+}
+
+step_brew_check() {
+  if ! dot::has brew; then
+    dot::check "Homebrew 설치됨" false
+    return 0
+  fi
+  dot::check "Brewfile 항목이 모두 설치됨" \
+    env HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --no-upgrade --file=.brewfile
+  dot::check --warn "Brewfile에 없는 패키지 없음 (dot apply brew --prune으로 제거)" \
+    brew__no_cleanup
+}
+
+# 관리자 권한을 확보한다. TTY도 캐시도 없으면 경고하고 1을 반환한다.
+brew__admin() {
+  if [ "$DOT_DRY_RUN" = 1 ] || sudo -n true 2>/dev/null; then return 0; fi
+  if [ ! -t 0 ]; then
+    dot::warn "TTY가 없어 관리자 권한이 필요한 $1을 건너뛴다"
+    return 1
+  fi
+  dot::run sudo -v
+}
+
+# 아래 조회 함수는 읽기 전용이다.
+
+brew__no_cleanup() {
+  HOMEBREW_NO_AUTO_UPDATE=1 brew bundle cleanup --file=.brewfile </dev/null
+}
+
+# 제거 대상이 있어도, 조회가 실패해도 종료 코드는 1이다. 보고만 하고 실패시키지 않는다.
+brew__report_cleanup() {
+  local out
+  if ! dot::has brew; then return 0; fi
+  if out=$(brew__no_cleanup 2>&1); then return 0; fi
+  printf '%s\n' "$out" | sed 's/^/    /'
+  if grep -q '^Would ' <<<"$out"; then
+    dot::warn "Brewfile에 없는 항목이 있다. dot apply brew --prune으로 제거한다"
+  else
+    dot::warn "cleanup 대상을 조회하지 못했다"
+  fi
+}
+
+brew__xcode_selected() { [ "$(xcode-select -p 2>/dev/null)" = "$XCODE_DEVELOPER" ]; }
+brew__xcode_launched() { xcodebuild -checkFirstLaunchStatus >/dev/null 2>&1; }
+brew__ios_runtime() { xcrun simctl list runtimes 2>/dev/null | grep -q '^iOS '; }
+
+brew__xcode() {
+  if [ ! -d /Applications/Xcode.app ]; then
+    dot::info "Xcode.app 없음. App Store 로그인 후 다시 실행한다"
+    return 0
+  fi
+  if ! brew__xcode_selected || ! brew__xcode_launched; then
+    if ! brew__admin "Xcode 초기 설정"; then return 0; fi
+    if ! brew__xcode_selected; then dot::run sudo xcode-select -s "$XCODE_DEVELOPER"; fi
+    dot::run sudo xcodebuild -license accept
+    dot::run sudo xcodebuild -runFirstLaunch
+  fi
+  if ! brew__ios_runtime; then
+    dot::run xcodebuild -downloadPlatform iOS
+  fi
+}
