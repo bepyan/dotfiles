@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Homebrew 패키지·앱·에디터 확장과 Xcode 초기 설정. 목록은 .brewfile, .brewfile.vscode.
+# Homebrew 패키지·앱·에디터 확장과 Xcode 초기 설정. 목록은 Brewfile, Brewfile.vscode.
 
 XCODE_DEVELOPER=/Applications/Xcode.app/Contents/Developer
 
@@ -11,13 +11,13 @@ step_brew_apply() {
   fi
 
   dot::run brew analytics off
-  dot::run brew bundle install --no-upgrade -v --file=.brewfile
-  dot::run brew bundle install --no-upgrade -v --jobs 1 --file=.brewfile.vscode
-  dot::run env HOMEBREW_BUNDLE_VSCODE_COMMAND=cursor brew bundle install --no-upgrade -v --jobs 1 --file=.brewfile.vscode
+  dot::run brew bundle install --no-upgrade -v --file=Brewfile
+  dot::run brew bundle install --no-upgrade -v --jobs 1 --file=Brewfile.vscode
+  dot::run env HOMEBREW_BUNDLE_VSCODE_COMMAND=cursor brew bundle install --no-upgrade -v --jobs 1 --file=Brewfile.vscode
 
-  # .brewfile.vscode를 넘기면 거의 모든 패키지가 제거 대상이 된다.
+  # Brewfile.vscode를 넘기면 거의 모든 패키지가 제거 대상이 된다.
   if [ "$DOT_PRUNE" = 1 ]; then
-    dot::run brew bundle cleanup --force --file=.brewfile
+    dot::run brew bundle cleanup --force --file=Brewfile
   else
     brew__report_cleanup
   fi
@@ -37,7 +37,7 @@ step_brew_check() {
     return 0
   fi
   dot::check "Brewfile 항목이 모두 설치됨" \
-    env HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --no-upgrade --file=.brewfile
+    env HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --no-upgrade --file=Brewfile
   dot::check --warn "Brewfile에 없는 패키지 없음 (dot apply brew --prune으로 제거)" \
     brew__no_cleanup
 }
@@ -55,7 +55,7 @@ brew__admin() {
 # 아래 조회 함수는 읽기 전용이다.
 
 brew__no_cleanup() {
-  HOMEBREW_NO_AUTO_UPDATE=1 brew bundle cleanup --file=.brewfile </dev/null
+  HOMEBREW_NO_AUTO_UPDATE=1 brew bundle cleanup --file=Brewfile </dev/null
 }
 
 # 제거 대상이 있어도, 조회가 실패해도 종료 코드는 1이다. 보고만 하고 실패시키지 않는다.

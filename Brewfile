@@ -1,6 +1,3 @@
-# file location: ~/.brewfile
-# brew bundle --file=".brewfile"
-
 ##############################################################
 ##### Settings
 
