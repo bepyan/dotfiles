@@ -1,0 +1,23 @@
+#!/bin/bash
+# dot: applies, updates and checks a dotfiles repo step by step.
+# Contract: dot/TECHSPEC.md
+set -euo pipefail
+
+dot__self=${BASH_SOURCE[0]}
+while [ -L "$dot__self" ]; do
+  dot__dir=$(cd -P "$(dirname "$dot__self")" && pwd -P)
+  dot__self=$(readlink "$dot__self")
+  case $dot__self in /*) ;; *) dot__self=$dot__dir/$dot__self ;; esac
+done
+DOT__ENGINE=$(cd -P "$(dirname "$dot__self")/.." && pwd -P)
+unset dot__self dot__dir
+
+# shellcheck source=../lib/core.sh
+. "$DOT__ENGINE/lib/core.sh"
+# shellcheck source=../lib/links.sh
+. "$DOT__ENGINE/lib/links.sh"
+# shellcheck source=../lib/runner.sh
+. "$DOT__ENGINE/lib/runner.sh"
+
+dot::_main "$@"
+exit "$DOT__EXIT"
