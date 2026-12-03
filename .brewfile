@@ -24,8 +24,8 @@ brew "trash"       # replace rm -rf
 brew "libavif"     # avif image encoder/decoder
 
 brew "zsh"
-brew "zsh-autosuggestions"      # → activated in .setup.main.sh
-brew "zsh-syntax-highlighting"  # → activated in .setup.main.sh
+brew "zsh-autosuggestions"      # → activated in .config/zsh/init.zsh
+brew "zsh-syntax-highlighting"  # → activated in .config/zsh/init.zsh
 
 ##############################################################
 ##### Mac apps
@@ -43,7 +43,7 @@ cask "ghostty"
 cask "gifox"
 cask "hyperkey"
 cask "google-chrome"
-cask "aside"  # CLI는 .setup.main.sh
+cask "aside"  # CLI는 steps/toolchain.sh
 cask "thaw"
 cask "notion-calendar"
 cask "notion"
@@ -69,7 +69,7 @@ brew "mkcert"
 brew "shellcheck"  # lint for dot/ and steps/
 brew "bats-core"   # tests for dot/
 
-# rosie: agent skills 관리 CLI (.agents/skills 복원 — .setup.agents.sh)
+# rosie: agent skills 관리 CLI (.agents/skills 복원 — steps/agents.sh)
 brew "rosieskills/rosie/rosie", trusted: true
 
 mas "Xcode", id: 497799835
@@ -80,7 +80,7 @@ cask "bruno"
 cask "grok-build-app"
 cask "visual-studio-code"
 
-# cask "claude-code"    # → installed in .setup.main.sh
+# cask "claude-code"    # → installed in steps/toolchain.sh
 cask "codex"
 cask "conductor"
 brew "opencode"
@@ -93,4 +93,4 @@ brew "opencode"
 # track transitive dependencies
 # brew deps --tree --installed asdf
 
-# see ~/.brew.sh for more commands
+# see steps/brew.sh for how this file is applied
