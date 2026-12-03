@@ -23,3 +23,9 @@
 	path = ~/.config/git/vscode
 [url "git@github.daumkakao.com:"]
 	insteadOf = https://github.daumkakao.com/
+[credential "https://origin.cursor.com/git"]
+	helper = 
+	helper = !/Users/pyungan/.local/bin/origin credential-helper
+[credential "https://origin.cursor.com"]
+	helper = 
+	helper = !/Users/pyungan/.local/bin/origin credential-helper
