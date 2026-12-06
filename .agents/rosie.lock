@@ -1,11 +1,11 @@
 # rosie-lock v1
-archify tt-a1i/archify v2.16.0 c826e6c3a7abad19c0f3cd1ca57207d54b1ad8de 2026-09-09T04:37:10Z auto skill
-chrome-extensions GoogleChrome/modern-web-guidance v0.0.187 bfd8c8dded770f3ba07a518e28991a32df40f902 2026-09-09T08:24:55Z auto skill
-emil-design-eng emilkowalski/skill main d23d7f88a2e21c9e4b1418c7abe420f5c1052ba7 2026-08-21T15:29:14Z auto skill
-modern-web-guidance GoogleChrome/modern-web-guidance v0.0.187 bfd8c8dded770f3ba07a518e28991a32df40f902 2026-09-09T08:25:10Z auto skill
-repomix-explorer yamadashy/repomix v1.18.0 c4c80eb8ab3fad8c60f23ff9280f3f2c65789379 2026-08-21T15:29:40Z auto skill
-vercel-composition-patterns vercel-labs/agent-skills main 063bee94c3f4df8453406c830b0a7df0f2860278 2026-09-09T08:25:19Z auto skill
-vercel-react-best-practices vercel-labs/agent-skills main 063bee94c3f4df8453406c830b0a7df0f2860278 2026-09-09T08:25:22Z auto skill
+archify tt-a1i/archify v3.3.5 9045d28304f325409b5170198633bb653fc203b9 2026-12-06T15:04:57Z auto skill
+chrome-extensions GoogleChrome/modern-web-guidance v1.0.3 9eb7c2884b645e85d6da1731fcaa96f5146f01a6 2026-12-06T15:03:54Z auto skill
+emil-design-eng emilkowalski/skill main f2a50de0df80919bea4a498af1c7d2b38bce5ebf 2026-12-06T15:03:55Z auto skill
+modern-web-guidance GoogleChrome/modern-web-guidance v1.0.3 9eb7c2884b645e85d6da1731fcaa96f5146f01a6 2026-12-06T15:04:50Z auto skill
+repomix-explorer yamadashy/repomix v1.19.0 20cc7837e9a72e646c7dbfeeb20dbf7b6f5ea12d 2026-12-06T15:03:59Z auto skill
+vercel-composition-patterns vercel-labs/agent-skills main 5a37a6329fbad3666c3207392a6a7c0110e92efb 2026-12-06T15:04:01Z auto skill
+vercel-react-best-practices vercel-labs/agent-skills main 5a37a6329fbad3666c3207392a6a7c0110e92efb 2026-12-06T15:04:03Z auto skill
 vocabulary index-how/vocabulary main b2d53205a03a6538c394b22f28ea175fdbfb97e3 2026-08-21T05:38:02Z auto skill
-web-design-guidelines vercel-labs/agent-skills main 063bee94c3f4df8453406c830b0a7df0f2860278 2026-09-09T08:25:27Z auto skill
-writing-guidelines vercel-labs/agent-skills main 063bee94c3f4df8453406c830b0a7df0f2860278 2026-09-09T08:25:29Z auto skill
+web-design-guidelines vercel-labs/agent-skills main 5a37a6329fbad3666c3207392a6a7c0110e92efb 2026-12-06T15:04:04Z auto skill
+writing-guidelines vercel-labs/agent-skills main 5a37a6329fbad3666c3207392a6a7c0110e92efb 2026-12-06T15:04:06Z auto skill
