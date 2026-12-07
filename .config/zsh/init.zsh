@@ -2,7 +2,8 @@ source $HOME/.config/zsh/style.zsh
 
 ## alias
 alias pn=pnpm
-alias cl=claude
+alias cursor='cursor --classic'
+alias rm=/opt/homebrew/opt/macos-trash/bin/trash
 
 ## PATH
 export BUN_INSTALL="$HOME/.bun"
