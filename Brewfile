@@ -11,14 +11,11 @@ brew "bash"        # esp. when you run scripts macOS is still on 3.2
 brew "bat"         # replace cat
 brew "fd"          # replace find
 brew "duti"        # default app for file
-brew "exiftool"    # read/write media metadata
-brew "ffmpeg"      # audio/video converter
 brew "jq"          # for phrasing JSON
 brew "ripgrep"     # replace grep
 brew "tmux"        # terminal multiplexer
 brew "tree"        # for visualize directory
 brew "trash"       # replace rm -rf
-brew "libavif"     # avif image encoder/decoder
 
 brew "zsh"
 brew "zsh-autosuggestions"      # → activated in .config/zsh/init.zsh
@@ -29,11 +26,9 @@ brew "zsh-syntax-highlighting"  # → activated in .config/zsh/init.zsh
 
 brew "mas"
 mas "RunCat Neo", id: 6757801838
-mas "KakaoTalk", id: 869223134
 mas "한글오피스 Viewer", id: 416746898
 
 brew "mole"              # macOS cleaner app
-brew "yt-dlp"
 
 cask "ghostty"
 cask "gifox"

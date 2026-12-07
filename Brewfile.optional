@@ -1,0 +1,10 @@
+# 카톡
+mas "KakaoTalk", id: 869223134
+
+# vault-gallery
+brew "libavif"
+brew "exiftool"
+brew "ffmpeg"
+
+# textify
+brew "yt-dlp"

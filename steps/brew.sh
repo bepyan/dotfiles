@@ -1,7 +1,9 @@
 # shellcheck shell=bash
-# Homebrew 패키지·앱·에디터 확장과 Xcode 초기 설정. 목록은 Brewfile, Brewfile.vscode.
+# Homebrew 패키지·앱·에디터 확장과 Xcode 초기 설정. 목록은 Brewfile, Brewfile.vscode, Brewfile.optional.
 
 XCODE_DEVELOPER=/Applications/Xcode.app/Contents/Developer
+# Brewfile.optional에서 이 머신이 고른 결과. 다시 고르려면 해당 줄을 지운다.
+BREWFILE_LOCAL=local-Brewfile
 
 step_brew_apply() {
   if ! dot::has brew; then
@@ -13,6 +15,10 @@ step_brew_apply() {
 
   dot::run brew analytics off
   dot::run brew bundle install --no-upgrade -v --file=Brewfile
+  brew__choose_optional
+  if [ -f "$BREWFILE_LOCAL" ]; then
+    dot::run brew bundle install --no-upgrade -v --file="$BREWFILE_LOCAL"
+  fi
   dot::run brew bundle install --no-upgrade -v --jobs 1 --file=Brewfile.vscode
   dot::run env HOMEBREW_BUNDLE_VSCODE_COMMAND=cursor brew bundle install --no-upgrade -v --jobs 1 --file=Brewfile.vscode
 
@@ -39,6 +45,10 @@ step_brew_check() {
   fi
   dot::check "Brewfile 항목이 모두 설치됨" \
     env HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --no-upgrade --file=Brewfile
+  if [ -f "$BREWFILE_LOCAL" ]; then
+    dot::check "$BREWFILE_LOCAL 항목이 모두 설치됨" \
+      env HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --no-upgrade --file="$BREWFILE_LOCAL"
+  fi
   dot::check --warn "Brewfile에 없는 패키지 없음 (dot apply brew --prune으로 제거)" \
     brew__no_cleanup
 }
@@ -53,11 +63,52 @@ brew__admin() {
   dot::run sudo -v
 }
 
+# Brewfile.optional을 빈 줄로 나눈 묶음 단위로 묻는다. 묶음의 첫 주석 줄이 제목이다.
+brew__choose_optional() {
+  local line title='' entries=''
+  while IFS= read -r line <&3; do
+    case $line in
+      '')
+        brew__choose_group "$title" "$entries"
+        title='' entries=''
+        ;;
+      '#'*) if [ -z "$title" ]; then title=${line#\# }; fi ;;
+      *) entries="$entries$line"$'\n' ;;
+    esac
+  done 3<Brewfile.optional
+  brew__choose_group "$title" "$entries"
+}
+
+# local-Brewfile에 아직 없는 줄이 있으면 묶음 전체를 다시 묻고 기록을 바꾼다. 거절한 줄은 주석으로 남겨 다시 묻지 않는다.
+brew__choose_group() {
+  local title=$1 entries=$2 line pending=0 answer prefix=''
+  while IFS= read -r line; do
+    if [ -n "$line" ] && ! grep -qxF -e "$line" -e "# $line" "$BREWFILE_LOCAL" 2>/dev/null; then pending=1; fi
+  done <<<"$entries"
+  if [ "$pending" = 0 ]; then return 0; fi
+
+  if [ "$DOT_DRY_RUN" = 1 ] || [ ! -t 0 ]; then
+    dot::warn "고르지 않은 선택 패키지: $title (터미널에서 dot apply brew로 고른다)"
+    return 0
+  fi
+  printf '%s' "$entries" | sed 's/^/    /'
+  read -r -p "설치할까? $title [y/N] " answer
+  case $answer in y | Y) ;; *) prefix='# ' ;; esac
+  if [ -f "$BREWFILE_LOCAL" ]; then
+    { printf '%s' "$entries" | sed 's/^/# /'; printf '%s' "$entries"; } >"$BREWFILE_LOCAL.tmp"
+    grep -vxF -f "$BREWFILE_LOCAL.tmp" "$BREWFILE_LOCAL" >"$BREWFILE_LOCAL.new" || true
+    mv "$BREWFILE_LOCAL.new" "$BREWFILE_LOCAL"
+    rm "$BREWFILE_LOCAL.tmp"
+  fi
+  printf '%s' "$entries" | sed "s/^/$prefix/" >>"$BREWFILE_LOCAL"
+}
+
 # 아래 조회 함수는 읽기 전용이다.
 
 # cleanup은 Brewfile 하나만 받으므로 이 머신이 쓰는 목록을 합친다. Brewfile.vscode는 넣지 않는다.
 brew__cat() {
   cat Brewfile
+  if [ -f "$BREWFILE_LOCAL" ]; then cat "$BREWFILE_LOCAL"; fi
   if [ "$DOT_WORK" = 1 ]; then cat Brewfile.work; fi
 }
 
