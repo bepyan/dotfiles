@@ -18,7 +18,7 @@ step_brew_apply() {
 
   # Brewfile.vscode를 넘기면 거의 모든 패키지가 제거 대상이 된다.
   if [ "$DOT_PRUNE" = 1 ]; then
-    dot::run brew bundle cleanup --force --file=Brewfile
+    brew__cat | dot::run brew bundle cleanup --force --file=-
   else
     brew__report_cleanup
   fi
@@ -55,8 +55,14 @@ brew__admin() {
 
 # 아래 조회 함수는 읽기 전용이다.
 
+# cleanup은 Brewfile 하나만 받으므로 이 머신이 쓰는 목록을 합친다. Brewfile.vscode는 넣지 않는다.
+brew__cat() {
+  cat Brewfile
+  if [ "$DOT_WORK" = 1 ]; then cat Brewfile.work; fi
+}
+
 brew__no_cleanup() {
-  HOMEBREW_NO_AUTO_UPDATE=1 brew bundle cleanup --file=Brewfile </dev/null
+  brew__cat | HOMEBREW_NO_AUTO_UPDATE=1 brew bundle cleanup --file=-
 }
 
 # 제거 대상이 있어도, 조회가 실패해도 종료 코드는 1이다. 보고만 하고 실패시키지 않는다.

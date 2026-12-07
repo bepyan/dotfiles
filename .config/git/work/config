@@ -1,0 +1,6 @@
+# gitdir follows .git, so worktrees still match ~/kakao/.
+[includeIf "gitdir:~/kakao/"]
+	path = ~/.config/git/work/kakao
+# clone 시점에는 gitdir가 없어 includeIf가 적용되지 않으므로 조건 없이 둔다.
+[url "git@github.daumkakao.com:"]
+	insteadOf = https://github.daumkakao.com/

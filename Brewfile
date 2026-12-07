@@ -31,7 +31,6 @@ brew "mas"
 mas "RunCat Neo", id: 6757801838
 mas "KakaoTalk", id: 869223134
 mas "한글오피스 Viewer", id: 416746898
-mas "Okta Verify", id: 490179405
 
 brew "mole"              # macOS cleaner app
 brew "yt-dlp"

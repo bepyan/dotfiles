@@ -16,13 +16,12 @@
 	process = git-lfs filter-process
 	required = true
 
-# gitdir follows .git, so worktrees still match ~/kakao/ and ~/vscode/.
-[includeIf "gitdir:~/kakao/"]
-	path = ~/.config/git/kakao
+# gitdir follows .git, so worktrees still match ~/vscode/.
 [includeIf "gitdir:~/vscode/"]
 	path = ~/.config/git/vscode
-[url "git@github.daumkakao.com:"]
-	insteadOf = https://github.daumkakao.com/
+# 회사 설정. work step이 링크하며, 파일이 없으면 git이 무시한다.
+[include]
+	path = ~/.config/git/work/config
 [credential "https://origin.cursor.com/git"]
 	helper = 
 	helper = !/Users/pyungan/.local/bin/origin credential-helper

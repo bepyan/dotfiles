@@ -21,4 +21,10 @@ dot doctor             # 점검만 한다
 dot apply macos        # macOS 시스템 설정을 적용한다. 기본 실행에는 없다
 ```
 
+## 머신별 선택
+
+머신마다 다른 선택은 gitignore된 `local-*` 파일에 저장한다.
+
+- 회사 설정: `echo DOT_WORK=1 > local-dot.conf` 후 `dot apply`를 실행한다. `work` step이 `links.work.conf`와 `Brewfile.work`를 적용한다.
+
 step은 `steps/`, 링크 목록은 `links.conf`에 있다. 엔진은 [dot/](dot/README.md)에 있다.
