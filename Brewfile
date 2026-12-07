@@ -55,8 +55,6 @@ brew "git"
 brew "go"
 brew "docker"
 brew "mkcert"
-brew "shellcheck"  # lint for dot/ and steps/
-brew "bats-core"   # tests for dot/
 
 # rosie: agent skills 관리 CLI (.agents/skills 복원 — steps/agents.sh)
 brew "rosieskills/rosie/rosie", trusted: true

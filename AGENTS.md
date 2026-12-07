@@ -13,6 +13,8 @@ macOS 머신 부트스트랩(`dot` CLI)과 AI 에이전트 자산(`.agents/`)을
 
 설정(`dot.conf`, `links.conf`, `steps/`)에는 이 레포 고유 내용을 두고, 엔진(`dot/`)은 다른 dotfiles 레포에 복사해도 동작하게 범용으로 유지한다. 엔진을 고칠 때는 `dot/TECHSPEC.md`를 먼저 읽는다.
 
+shellcheck와 bats는 전역에 설치하지 않는다. `uvx --from shellcheck-py shellcheck`와 `pnpm dlx bats`로 실행한다.
+
 ## 에이전트 자산
 
 - 레포 지침은 이 파일에만 쓴다. 레포에 `CLAUDE.md`가 생기면 Claude Code가 이 파일을 읽지 않는다.
