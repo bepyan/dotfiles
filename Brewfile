@@ -7,15 +7,13 @@ tap "buo/cask-upgrade", trusted: { command: "cu" }
 ##############################################################
 ##### Unix/CLI tools
 
-brew "bash"        # esp. when you run scripts macOS is still on 3.2
 brew "bat"         # replace cat
 brew "fd"          # replace find
 brew "duti"        # default app for file
 brew "jq"          # for phrasing JSON
 brew "ripgrep"     # replace grep
-brew "tmux"        # terminal multiplexer
 brew "tree"        # for visualize directory
-brew "trash"       # replace rm -rf
+brew "macos-trash" # replace rm (keg-only)
 
 brew "zsh"
 brew "zsh-autosuggestions"      # → activated in .config/zsh/init.zsh
@@ -26,12 +24,12 @@ brew "zsh-syntax-highlighting"  # → activated in .config/zsh/init.zsh
 
 brew "mas"
 mas "RunCat Neo", id: 6757801838
+mas "Gifox 2", id: 1461845568
 mas "한글오피스 Viewer", id: 416746898
 
 brew "mole"              # macOS cleaner app
 
 cask "ghostty"
-cask "gifox"
 cask "hyperkey"
 cask "google-chrome"
 cask "aside"  # CLI는 steps/toolchain.sh
@@ -67,14 +65,11 @@ mas "Xcode", id: 497799835
 
 cask "android-platform-tools"
 cask "android-studio"
-cask "bruno"
-cask "grok-build-app"
+cask "grok-build-app"  # Cursor. cursor CLI도 설치한다
 cask "visual-studio-code"
 
 # cask "claude-code"    # → installed in steps/toolchain.sh
 cask "codex"
-cask "conductor"
-brew "opencode"
 
 ##############################################################
 ##### Helpful commands
