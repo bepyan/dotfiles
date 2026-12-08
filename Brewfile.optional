@@ -11,3 +11,7 @@ brew "yt-dlp"
 
 # 회사
 mas "Okta Verify", id: 490179405
+
+# android emulator
+cask "android-platform-tools"
+cask "android-studio"
