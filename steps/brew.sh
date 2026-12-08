@@ -68,37 +68,75 @@ brew__cursor_extensions() {
   PATH="$(brew --prefix)/bin:$PATH" brew bundle install --no-upgrade -v --file=Brewfile.vscode
 }
 
-# Brewfile.optional을 빈 줄로 나눈 묶음 단위로 묻는다. 묶음의 첫 주석 줄이 제목이다.
+# Brewfile.optional을 빈 줄로 나눈 묶음 단위로 고른다. 묶음의 첫 주석 줄이 제목이다.
+# local-Brewfile에 아직 없는 줄이 있는 묶음만 고른다. DOT_BREW_OPTIONAL(쉼표로 구분한 제목, 빈 값은 모두 거절)이 있으면 묻지 않는다.
 brew__choose_optional() {
-  local line title='' entries=''
+  local line title='' entries='' chosen i prefix verdict
+  local all='' titles=() groups=()
   while IFS= read -r line <&3; do
     case $line in
       '')
-        brew__choose_group "$title" "$entries"
+        brew__add_group
         title='' entries=''
         ;;
       '#'*) if [ -z "$title" ]; then title=${line#\# }; fi ;;
       *) entries="$entries$line"$'\n' ;;
     esac
   done 3<Brewfile.optional
-  brew__choose_group "$title" "$entries"
+  brew__add_group
+  if [ ${#titles[@]} -eq 0 ]; then return 0; fi
+
+  if [ -n "${DOT_BREW_OPTIONAL+x}" ]; then
+    chosen=$(printf '%s\n' "$DOT_BREW_OPTIONAL" | tr ',' '\n' | sed 's/^ *//; s/ *$//; /^$/d')
+    while IFS= read -r line; do
+      if [ -n "$line" ] && ! grep -qxF -e "$line" <<<"$all"; then
+        dot::warn "DOT_BREW_OPTIONAL: Brewfile.optional에 없는 묶음: $line"
+        return 1
+      fi
+    done <<<"$chosen"
+  elif [ "$DOT_DRY_RUN" = 1 ] || [ ! -t 0 ]; then
+    dot::warn "고르지 않은 선택 패키지: $(brew__join "${titles[@]}") (터미널에서 dot apply brew로 고르거나 DOT_BREW_OPTIONAL로 넘긴다)"
+    return 0
+  else
+    for i in "${!titles[@]}"; do
+      dot::info "${titles[$i]}"
+      printf '%s' "${groups[$i]}" | sed 's/^/      /'
+    done
+    chosen=$(gum choose --no-limit --header "설치할 선택 패키지 (space: 선택, enter: 확정)" "${titles[@]}")
+  fi
+
+  for i in "${!titles[@]}"; do
+    prefix='# ' verdict=거절
+    if grep -qxF -e "${titles[$i]}" <<<"$chosen"; then prefix='' verdict=설치; fi
+    if [ "$DOT_DRY_RUN" = 1 ]; then
+      dot::info "[dry-run] $verdict: ${titles[$i]}"
+    else
+      brew__record_group "${groups[$i]}" "$prefix"
+    fi
+  done
 }
 
-# local-Brewfile에 아직 없는 줄이 있으면 묶음 전체를 다시 묻고 기록을 바꾼다. 거절한 줄은 주석으로 남겨 다시 묻지 않는다.
-brew__choose_group() {
-  local title=$1 entries=$2 line pending=0 answer prefix=''
-  while IFS= read -r line; do
-    if [ -n "$line" ] && ! grep -qxF -e "$line" -e "# $line" "$BREWFILE_LOCAL" 2>/dev/null; then pending=1; fi
-  done <<<"$entries"
-  if [ "$pending" = 0 ]; then return 0; fi
+brew__join() {
+  local IFS=,
+  printf '%s' "$*"
+}
 
-  if [ "$DOT_DRY_RUN" = 1 ] || [ ! -t 0 ]; then
-    dot::warn "고르지 않은 선택 패키지: $title (터미널에서 dot apply brew로 고른다)"
-    return 0
-  fi
-  printf '%s' "$entries" | sed 's/^/    /'
-  read -r -p "설치할까? $title [y/N] " answer
-  case $answer in y | Y) ;; *) prefix='# ' ;; esac
+# brew__choose_optional의 title, entries를 읽어 아직 고르지 않은 묶음이면 titles, groups에 넣는다.
+brew__add_group() {
+  local line
+  all="$all$title"$'\n'
+  while IFS= read -r line; do
+    if [ -n "$line" ] && ! grep -qxF -e "$line" -e "# $line" "$BREWFILE_LOCAL" 2>/dev/null; then
+      titles+=("$title")
+      groups+=("$entries")
+      return 0
+    fi
+  done <<<"$entries"
+}
+
+# 묶음의 기록을 바꾼다. 거절한 줄은 주석으로 남겨 다시 묻지 않는다.
+brew__record_group() {
+  local entries=$1 prefix=$2
   if [ -f "$BREWFILE_LOCAL" ]; then
     { printf '%s' "$entries" | sed 's/^/# /'; printf '%s' "$entries"; } >"$BREWFILE_LOCAL.tmp"
     grep -vxF -f "$BREWFILE_LOCAL.tmp" "$BREWFILE_LOCAL" >"$BREWFILE_LOCAL.new" || true

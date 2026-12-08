@@ -10,6 +10,7 @@ tap "buo/cask-upgrade", trusted: { command: "cu" }
 brew "bash"        # esp. when you run scripts macOS is still on 3.2
 brew "bat"         # replace cat
 brew "fd"          # replace find
+brew "gum"         # interactive prompts (see steps/brew.sh)
 brew "duti"        # default app for file
 brew "jq"          # for phrasing JSON
 brew "ripgrep"     # replace grep
