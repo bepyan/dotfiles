@@ -64,7 +64,6 @@ mas "Xcode", id: 497799835
 cask "android-platform-tools"
 cask "android-studio"
 cask "grok-build-app"  # Cursor. cursor CLI도 설치한다
-cask "visual-studio-code"
 
 # cask "claude-code"    # → installed in steps/toolchain.sh
 cask "codex"

@@ -19,8 +19,7 @@ step_brew_apply() {
   if [ -f "$BREWFILE_LOCAL" ]; then
     dot::run brew bundle install --no-upgrade -v --file="$BREWFILE_LOCAL"
   fi
-  dot::run brew bundle install --no-upgrade -v --jobs 1 --file=Brewfile.vscode
-  dot::run env HOMEBREW_BUNDLE_VSCODE_COMMAND=cursor brew bundle install --no-upgrade -v --jobs 1 --file=Brewfile.vscode
+  dot::run brew__cursor_extensions
 
   # Brewfile.vscode를 넘기면 거의 모든 패키지가 제거 대상이 된다.
   if [ "$DOT_PRUNE" = 1 ]; then
@@ -61,6 +60,12 @@ brew__admin() {
     return 1
   fi
   dot::run sudo -v
+}
+
+# brew bundle은 PATH에서 code, codium, cursor 순으로 찾은 CLI에 확장을 설치한다.
+# ~/.local/bin/cursor(Cursor Agent 중계 스크립트)는 brew 안에서 Cursor를 찾지 못하므로 Homebrew bin을 앞에 둔다.
+brew__cursor_extensions() {
+  PATH="$(brew --prefix)/bin:$PATH" brew bundle install --no-upgrade -v --jobs 1 --file=Brewfile.vscode
 }
 
 # Brewfile.optional을 빈 줄로 나눈 묶음 단위로 묻는다. 묶음의 첫 주석 줄이 제목이다.
