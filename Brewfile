@@ -67,6 +67,7 @@ cask "grok-build-app"  # Cursor. cursor CLI도 설치한다
 
 # cask "claude-code"    # → installed in steps/toolchain.sh
 cask "codex"
+cask "hamed-elfayome/claude-usage/claude-usage-tracker", trusted: true
 
 ##############################################################
 ##### Helpful commands
