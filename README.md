@@ -25,7 +25,7 @@ dot apply macos        # macOS 시스템 설정을 적용한다. 기본 실행�
 
 머신마다 다른 선택은 gitignore된 `local-*` 파일에 저장한다.
 
-- 회사 설정: `echo DOT_WORK=1 > local-dot.conf` 후 `dot apply`를 실행한다. `work` step이 `links.work.conf`와 `Brewfile.work`를 적용한다.
+- 회사 설정: `echo DOT_WORK=1 > local-dot.conf` 후 `dot apply`를 실행한다. `work` step이 `links.work.conf`를 적용한다.
 - 선택 패키지: `dot apply brew`가 `Brewfile.optional`을 빈 줄로 나눈 묶음마다 설치 여부를 한 번 묻고 답을 `local-Brewfile`에 기록한다. 다시 고르려면 그 파일에서 해당 묶음의 줄을 지운다.
 
 step은 `steps/`, 링크 목록은 `links.conf`에 있다. 엔진은 [dot/](dot/README.md)에 있다.

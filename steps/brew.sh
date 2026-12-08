@@ -114,7 +114,6 @@ brew__choose_group() {
 brew__cat() {
   cat Brewfile
   if [ -f "$BREWFILE_LOCAL" ]; then cat "$BREWFILE_LOCAL"; fi
-  if [ "$DOT_WORK" = 1 ]; then cat Brewfile.work; fi
 }
 
 brew__no_cleanup() {

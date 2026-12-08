@@ -1,3 +1,0 @@
-# 회사 전용. work step이 설치한다.
-mas "Okta Verify", id: 490179405
-brew "bash"  # uiop

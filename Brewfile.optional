@@ -8,3 +8,6 @@ brew "ffmpeg"
 
 # textify
 brew "yt-dlp"
+
+# 회사
+mas "Okta Verify", id: 490179405
