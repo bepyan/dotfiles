@@ -24,6 +24,7 @@ brew "zsh-syntax-highlighting"  # → activated in .config/zsh/init.zsh
 ##### Mac apps
 
 brew "mas"
+mas "Xcode", id: 497799835
 mas "RunCat Neo", id: 6757801838
 mas "Gifox 2", id: 1461845568
 mas "한글오피스 Viewer", id: 416746898
@@ -60,10 +61,7 @@ brew "mkcert"
 # rosie: agent skills 관리 CLI (.agents/skills 복원 — steps/agents.sh)
 brew "rosieskills/rosie/rosie", trusted: true
 
-mas "Xcode", id: 497799835
-
-cask "grok-build-app"  # Cursor. cursor CLI도 설치한다
-
+cask "grok-build-app"  # Cursor
 # cask "claude-code"    # → installed in steps/toolchain.sh
 cask "codex"
 cask "hamed-elfayome/claude-usage/claude-usage-tracker", trusted: true
