@@ -27,17 +27,6 @@
   },
   "model": "opus[1m]",
   "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Edit|Write|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.agents/hooks/pre-edit-checklist.sh"
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "matcher": "",
