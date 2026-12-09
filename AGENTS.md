@@ -6,7 +6,7 @@ macOS 머신 부트스트랩(`dot` CLI)과 AI 에이전트 자산(`.agents/`)을
 
 홈 디렉터리의 설정 파일은 이 레포를 가리키는 symlink다. 레포 파일을 고치면 이 머신에 바로 반영된다.
 
-- 에이전트 자산은 `.agents/` 원본을 고친다. `~/.agents`, `~/.claude`, `~/.codex` 아래의 해당 파일은 링크로 이어진 같은 파일이다.
+- 에이전트 자산은 `.agents/` 원본을 고친다. `~/.agents`, `~/.claude`, `~/.codex`, `~/.gemini` 아래의 해당 파일은 링크로 이어진 같은 파일이다.
 - `dot apply`와 `dot update`는 이 머신을 바꾼다. 검증은 `--dry-run`이나 임시 `HOME`에서 하고, 실제 적용은 사용자에게 맡긴다. `dot doctor`는 읽기만 한다.
 
 ## dot
