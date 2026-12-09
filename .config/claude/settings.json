@@ -21,7 +21,12 @@
       "Skill"
     ],
     "deny": [
-      "Bash(sudo *)"
+      "Bash(sudo *)",
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(!.env.example)",
+      "Read(~/.ssh/id_*)",
+      "Read(~/.codex/auth.json)"
     ],
     "defaultMode": "plan"
   },
