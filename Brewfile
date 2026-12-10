@@ -60,6 +60,7 @@ brew "mkcert"
 cask "grok-build-app"  # Cursor
 # cask "claude-code"    # → installed in steps/toolchain.sh
 cask "codex"
+cask "paseo"
 cask "hamed-elfayome/claude-usage/claude-usage-tracker", trusted: true
 
 ##############################################################
