@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # 에이전트 skill 복원과 harness 자산 점검. 링크는 link step이 건다.
 
-MY_AGENTS_LINK=$HOME/vscode/my-agents/link-skills.sh
+MY_AGENTS_LINK=$HOME/vscode/my-agents/scripts/link-skills.sh
 CLAUDE_SETTINGS=.config/claude/settings.json
 
 step_agents_apply() {
