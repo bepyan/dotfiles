@@ -65,9 +65,6 @@ cask "paseo"
 ##############################################################
 ##### CLI tools
 
-# argc: 주석으로 bash CLI 빌드 (my-agents uiop-cli 설치 — .setup.sh)
-brew "argc"
-
 # gum: 대화형 프롬프트 (Brewfile.optional 선택 — steps/brew.sh)
 brew "gum"
 
