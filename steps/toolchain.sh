@@ -61,6 +61,7 @@ step_toolchain_check() {
   for cmd in bun vp rustup cargo uv claude aside gh; do
     dot::check "$cmd" dot::has "$cmd"
   done
+  dot::check "cargo가 rustup 것임" toolchain__cargo_from_rustup
   dot::check "Python 3.13 (uv)" toolchain__has_python
   dot::check --warn "GitHub 로그인" toolchain__gh_logged_in
 }
@@ -70,6 +71,10 @@ step_toolchain_check() {
 # nvm은 셸 함수라 nvm.sh를 source해야 보인다. 대상이 없으면 1을 반환한다.
 toolchain__nvm() {
   bash -c '[ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh" >/dev/null 2>&1 && '"$1" >/dev/null 2>&1
+}
+
+toolchain__cargo_from_rustup() {
+  [ "$(command -v cargo)" = "$HOME/.cargo/bin/cargo" ]
 }
 
 toolchain__has_python() {
