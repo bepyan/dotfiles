@@ -34,7 +34,7 @@ step_brew_apply() {
 step_brew_update() {
   dot::run brew update
   dot::run brew upgrade
-  dot::run brew cu --all --cleanup --yes
+  dot::run brew cu --cleanup --yes
 }
 
 step_brew_check() {
