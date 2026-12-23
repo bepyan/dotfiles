@@ -20,7 +20,7 @@ jobs:
         run: bats dot/tests
 
       - name: Engine has no repo-specific names
-        run: "! rg -i 'brew|vscode|kakao|claude|rosie' dot/bin dot/lib"
+        run: "! rg -i 'brew|vscode|kakao|claude' dot/bin dot/lib"
 
       - name: Apply in a temporary HOME
         run: |

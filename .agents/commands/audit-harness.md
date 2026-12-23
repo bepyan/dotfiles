@@ -2,7 +2,7 @@
 description: agentic harness 정량 베이스라인 측정 (존재 계측 + 실사용 계측)
 meta:
   source: ecc-derived
-  updateDate: 2026-10-02
+  updateDate: 2026-12-23
 ---
 
 현재 harness 의 정량 베이스라인을 직접 측정한다. 서브에이전트를 쓰지 않는다.
@@ -13,8 +13,8 @@ meta:
 
 1. **Hooks**: `.config/claude/settings.json` 의 `hooks.*` 배열 항목 수, 이벤트별 분포
 2. **Commands**: `~/.agents/commands/*.md` 파일 수 (`__` prefix 는 별도 카운트)
-3. **Skills**: `~/.agents/rosie.lock` 의 등록 수 vs `~/.agents/skills/` 실제 디렉토리 수. 차이가 로컬 자작분이다
-4. **Skill 신선도**: lock 의 `updatedAt` 최신값과 최오래값
+3. **Skills**: dotfiles 레포 `skills-lock.json` 의 등록 수 vs `~/.agents/skills/` 실제 디렉토리 수. 차이가 로컬 자작분이다
+4. **Skill 신선도**: `git blame --date=short skills-lock.json | grep '"commit"'` 의 최신 날짜와 최오래 날짜
 5. **MCP 서버**: `~/.claude.json` 의 `mcpServers` 키 수, repo 의 `.mcp.json`
 6. **meta 커버리지**: commands 중 frontmatter `meta:` 블록 보유 비율, 누락 파일 리스트
 

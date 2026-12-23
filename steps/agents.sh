@@ -3,17 +3,18 @@
 
 MY_AGENTS_LINK=$HOME/vscode/my-agents/scripts/link-skills.sh
 CLAUDE_SETTINGS=.config/claude/settings.json
+SKILLS_CLI=skills@1.12.2
 
 step_agents_apply() {
   # -a gemini-cli는 대상을 .agents/skills로 고정해 다른 agent 디렉터리로 퍼지지 않게 한다.
-  # rosie는 이미 있는 skill을 건너뛴다.
-  if dot::has rosie; then
-    dot::run rosie install -a gemini-cli -y --no-audit
+  if [ -s "$HOME/.nvm/nvm.sh" ]; then
+    # shellcheck disable=SC2016 # bash -c 안에서 펼친다
+    dot::run bash -c '. "$HOME/.nvm/nvm.sh" && nvm use 24 >/dev/null && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 DISABLE_TELEMETRY=1 pnpm dlx "$1" install --frozen-lockfile -a gemini-cli' _ "$SKILLS_CLI"
   else
-    dot::warn "skill 관리 CLI가 없어 복원을 건너뛴다. 패키지 설치 뒤 다시 실행한다"
+    dot::warn "nvm이 없어 skill 복원을 건너뛴다. dot apply toolchain 뒤 다시 실행한다"
   fi
 
-  # upstream 없는 자작 skill. rosie 복원 뒤에 걸어야 rosie가 덮어쓰지 않는다.
+  # upstream 없는 자작 skill. 복원 뒤에 걸어야 복원이 덮어쓰지 않는다.
   if [ -x "$MY_AGENTS_LINK" ]; then
     dot::run "$MY_AGENTS_LINK"
   else
@@ -23,13 +24,13 @@ step_agents_apply() {
 
 step_agents_check() {
   local name cmd path f
-  while read -r name; do
-    dot::check "skill $name" test -f ".agents/skills/$name/SKILL.md"
-  done < <(awk '!/^#/ && NF { print $1 }' .agents/rosie.lock)
-
   if ! dot::has jq; then
-    dot::check --warn "jq 없음. hook·statusLine 점검 생략" false
+    dot::check --warn "jq 없음. skill·hook·statusLine 점검 생략" false
   else
+    while IFS= read -r name; do
+      dot::check "skill $name" test -f ".agents/skills/$name/SKILL.md"
+    done < <(jq -r '.skills | keys[]' skills-lock.json)
+
     while IFS= read -r cmd; do
       dot::check "hook 실행 가능: $cmd" test -x "${cmd//\$HOME/$HOME}"
     done < <(agents__settings | jq -r '.hooks // {} | to_entries[] | .value[]?.hooks[]?.command')

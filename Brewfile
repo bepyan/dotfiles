@@ -65,9 +65,6 @@ cask "paseo"
 ##############################################################
 ##### CLI tools
 
-# rosie: agent skills 관리 CLI (.agents/skills 복원 — steps/agents.sh)
-brew "rosieskills/rosie/rosie", trusted: true
-
 # argc: 주석으로 bash CLI 빌드 (my-agents uiop-cli 설치 — .setup.sh)
 brew "argc"
 
