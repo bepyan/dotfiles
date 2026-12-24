@@ -45,7 +45,6 @@ cask "shottr"
 
 cask "font-pretendard"
 cask "font-d2coding"
-cask "font-source-code-pro"
 
 ##############################################################
 ##### development
