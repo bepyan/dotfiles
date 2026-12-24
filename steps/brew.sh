@@ -5,6 +5,8 @@ XCODE_DEVELOPER=/Applications/Xcode.app/Contents/Developer
 # 이 머신의 선택. `# + 항목`은 설치, `# 항목`은 거절이고 지우면 다시 묻는다. 주석이 아닌 줄은 이 머신에만 두는 패키지다.
 BREWFILE_LOCAL=local-Brewfile
 
+step_brew_desc() { echo 'Homebrew 패키지, 앱, 에디터 확장, Xcode 초기 설정 (Brewfile)'; }
+
 step_brew_apply() {
   if ! dot::has brew; then
     if ! brew__admin "Homebrew 설치"; then return 0; fi
@@ -22,7 +24,7 @@ step_brew_apply() {
     dot::run brew__cursor_extensions
   fi
 
-  if [ "$DOT_PRUNE" = 1 ] && [ "$DOT_DRY_RUN" = 0 ] && [ -t 0 ]; then
+  if [ "$DOT_PRUNE" = 1 ] && [ "$DOT_DRY_RUN" = 0 ] && dot::interactive; then
     brew__prune
   else
     brew__report_cleanup
@@ -68,9 +70,19 @@ brew__cursor_extensions() {
   PATH="$(brew --prefix)/bin:$PATH" brew bundle install --no-upgrade -v --file=Brewfile.vscode
 }
 
+# gum은 목록이 터미널보다 길면 헤더와 앞쪽 항목을 잘라낸다.
+brew__pick() {
+  local rows height=25
+  rows=$(stty size </dev/tty 2>/dev/null | cut -d' ' -f1) || rows=''
+  if [ "${rows:-0}" -gt 0 ] && [ "$height" -gt $((rows - 7)) ]; then height=$((rows - 7)); fi
+  if [ "$height" -lt 3 ]; then height=3; fi
+  gum choose --no-limit --height "$height" "$@"
+}
+
 # DOT_BREW_OPTIONAL(쉼표로 구분한 패키지 이름, 빈 값은 모두 거절)이 있으면 묻지 않는다.
 brew__choose_optional() {
-  local default entry note label name i installed prefix verdict
+  local default entry note label name i installed prefix verdict rc=0
+  local accepted=() rejected=() keys=()
   local entries=() labels=() names=() preselected='' chosen=''
   while IFS=$'\t' read -r default entry note; do
     name=$(cut -d'"' -f2 <<<"$entry")
@@ -81,6 +93,7 @@ brew__choose_optional() {
   done < <(brew__undecided)
   if [ ${#entries[@]} -eq 0 ]; then return 0; fi
 
+  keys=("${names[@]}")
   if [ -n "${DOT_BREW_OPTIONAL+x}" ]; then
     chosen=$(printf '%s\n' "$DOT_BREW_OPTIONAL" | tr ',' '\n' | sed 's/^ *//; s/ *$//; /^$/d')
     while IFS= read -r name; do
@@ -89,8 +102,9 @@ brew__choose_optional() {
         return 1
       fi
     done <<<"$chosen"
-  elif [ "$DOT_DRY_RUN" = 1 ] || [ ! -t 0 ]; then
-    dot::warn "고르지 않은 선택 패키지: $(brew__join "${names[@]}") (터미널에서 dot apply brew로 고르거나 DOT_BREW_OPTIONAL로 넘긴다)"
+  elif [ "$DOT_DRY_RUN" = 1 ] || ! dot::interactive; then
+    dot::warn "고르지 않은 선택 패키지: $(brew__join "${names[@]}")"
+    dot::info "터미널에서 dot apply brew로 고르거나 DOT_BREW_OPTIONAL='이름,이름'으로 넘긴다 (나머지는 거절로 기록)"
     return 0
   else
     installed=$(brew__dump | brew__key)
@@ -99,23 +113,35 @@ brew__choose_optional() {
         preselected="$preselected${labels[$i]},"
       fi
     done
-    if ! chosen=$(printf '%s\n' "${labels[@]}" | gum choose --no-limit --height 25 --selected "${preselected%,}" \
-      --header "이 머신에 둘 패키지 (x: 선택/해제, enter: 확정, esc: 취소)"); then
-      dot::warn "선택을 취소했다"
-      return 1
+    chosen=$(printf '%s\n' "${labels[@]}" | brew__pick --selected "${preselected%,}" \
+      --header "이 머신에 둘 패키지 (x: 선택/해제, enter: 확정, esc: 나중에, ctrl+c: 중단)") || rc=$?
+    if [ "$rc" -eq 1 ]; then
+      dot::info "선택을 미뤘다"
+      return 0
+    elif [ "$rc" -ne 0 ]; then
+      return "$rc"
     fi
-    names=("${labels[@]}")
+    keys=("${labels[@]}")
   fi
 
   for i in "${!entries[@]}"; do
     prefix='# ' verdict=거절
-    if grep -qxF -e "${names[$i]}" <<<"$chosen"; then prefix='# + ' verdict=설치; fi
+    if grep -qxF -e "${keys[$i]}" <<<"$chosen"; then
+      prefix='# + ' verdict=설치
+      accepted+=("${names[$i]}")
+    else
+      rejected+=("${names[$i]}")
+    fi
     if [ "$DOT_DRY_RUN" = 1 ]; then
       dot::info "[dry-run] $verdict: ${names[$i]}"
     else
       printf '%s%s\n' "$prefix" "${entries[$i]}" >>"$BREWFILE_LOCAL"
     fi
   done
+  if [ "$DOT_DRY_RUN" = 1 ]; then return 0; fi
+  if [ ${#accepted[@]} -gt 0 ]; then dot::info "설치: $(brew__join "${accepted[@]}")"; fi
+  if [ ${#rejected[@]} -gt 0 ]; then dot::info "거절: $(brew__join "${rejected[@]}")"; fi
+  dot::info "바꾸려면 ${BREWFILE_LOCAL}에서 해당 줄을 지우고 다시 실행한다"
 }
 
 brew__join() {
@@ -124,7 +150,7 @@ brew__join() {
 }
 
 brew__prune() {
-  local out line name candidates chosen
+  local out line name candidates chosen rc=0
   local taps='' packages='' choices='' keep='' keep_taps=''
   if out=$(brew__no_cleanup 2>&1); then return 0; fi
   if ! grep -q '^Would ' <<<"$out"; then
@@ -149,10 +175,13 @@ brew__prune() {
   done <<<"$taps"
 
   if [ -n "$choices" ]; then
-    if ! chosen=$(printf '%s' "$choices" | gum choose --no-limit --height 20 \
-      --header "제거할 항목 (x: 선택, enter: 확정, esc: 취소). 고르지 않으면 ${BREWFILE_LOCAL}에 남긴다"); then
+    chosen=$(printf '%s' "$choices" | brew__pick \
+      --header "제거할 항목 (x: 선택, enter: 확정, esc: 취소). 고르지 않으면 ${BREWFILE_LOCAL}에 남긴다") || rc=$?
+    if [ "$rc" -eq 1 ]; then
       dot::info "제거를 취소했다"
       return 0
+    elif [ "$rc" -ne 0 ]; then
+      return "$rc"
     fi
     while IFS= read -r line; do
       if [ -n "$line" ] && ! grep -qxF -e "$line" <<<"$chosen"; then keep="$keep$line"$'\n'; fi
@@ -174,9 +203,12 @@ brew__prune() {
     return 1
   fi
   brew__removals "$out" | sed 's/^/    /'
-  if ! gum confirm --default=false "위 항목을 제거할까?"; then
+  gum confirm --default=false --affirmative "제거" --negative "취소" "위 항목을 제거할까?" || rc=$?
+  if [ "$rc" -eq 1 ]; then
     dot::info "제거를 취소했다"
     return 0
+  elif [ "$rc" -ne 0 ]; then
+    return "$rc"
   fi
   printf '%s' "$keep" >>"$BREWFILE_LOCAL"
   brew__cat | dot::run brew bundle cleanup --force --formula --cask --tap --mas --file=-

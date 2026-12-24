@@ -39,3 +39,13 @@ worktree_conf() {
   run "$DOT" apply
   [ "$status" -eq 0 ]
 }
+
+@test "a failed doctor in a worktree does not suggest apply" {
+  echo "gitdir: $T/main/.git/worktrees/root" >"$DOT_ROOT/.git"
+  conf 'DOT_STEPS=(a)'
+  step a 'step_a_apply() { :; }' 'step_a_check() { dot::check x false; }'
+  run "$DOT" doctor
+  [ "$status" -eq 1 ]
+  has "this is a git worktree"
+  lacks "next:"
+}

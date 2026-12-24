@@ -11,6 +11,8 @@ macOS 머신 부트스트랩(`dot` CLI)과 AI 에이전트 자산(`.agents/`)을
 
 ## dot
 
+step은 `dot list`, 옵션은 `dot help`로 확인한다. `DOT_BREW_OPTIONAL`은 넘기지 않은 패키지를 거절로 기록하므로 값은 사용자에게 고르게 한다.
+
 설정(`dot.conf`, `links.conf`, `steps/`)에는 이 레포 고유 내용을 두고, 엔진(`dot/`)은 다른 dotfiles 레포에 복사해도 동작하게 범용으로 유지한다. 엔진을 고칠 때는 `dot/TECHSPEC.md`를 먼저 읽는다.
 
 shellcheck와 bats는 전역에 설치하지 않는다. `uvx --from shellcheck-py shellcheck`와 `pnpm dlx bats`로 실행한다.

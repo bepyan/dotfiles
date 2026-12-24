@@ -5,6 +5,8 @@ MY_AGENTS_LINK=$HOME/vscode/my-agents/scripts/link-skills.sh
 CLAUDE_SETTINGS=.config/claude/settings.json
 SKILLS_CLI=skills@1.12.2
 
+step_agents_desc() { echo 'AI 에이전트 skill 복원과 자산 점검'; }
+
 step_agents_apply() {
   # -a gemini-cli는 대상을 .agents/skills로 고정해 다른 agent 디렉터리로 퍼지지 않게 한다.
   if [ -s "$HOME/.nvm/nvm.sh" ]; then

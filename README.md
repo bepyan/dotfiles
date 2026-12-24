@@ -19,6 +19,8 @@ dot apply brew         # Brewfile의 필수 패키지를 설치하고, 선택 �
 dot apply brew --prune # Brewfile에 없는 패키지를 골라서 제거한다. 남긴 것은 local-Brewfile에 기록한다.
 dot update brew        # Homebrew 패키지를 업그레이드한다.
 dot doctor             # 점검만 한다.
+dot list               # step 목록과 설명을 출력한다.
+dot apply --no-input   # 묻지 않고 실행한다. AI 에이전트에서는 기본값이다.
 dot apply macos        # macOS 시스템 설정을 적용한다. 기본 실행에는 없다.
 ```
 

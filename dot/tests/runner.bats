@@ -243,3 +243,93 @@ log() { tr '\n' ' ' <"$HOME/log"; }
   [ "$status" -eq 1 ]
   lacks "never"
 }
+
+# --- 도움말과 목록 ---
+
+@test "--help after a command prints usage and runs nothing" {
+  abc_conf
+  run "$DOT" apply --help
+  [ "$status" -eq 0 ]
+  has "usage: dot"
+  [ ! -e "$HOME/log" ]
+}
+
+@test "list shows default and named steps without running them" {
+  abc_conf
+  step extra 'step_extra_desc() { echo "extra things"; }' \
+    'step_extra_apply() { echo extra >>"$HOME/log"; }' 'step_extra_update() { :; }'
+  run "$DOT" list
+  [ "$status" -eq 0 ]
+  printf '%s\n' "$output" | grep -Eq '^a +default +apply,doctor *$'
+  printf '%s\n' "$output" | grep -Eq '^extra +named +apply,update +extra things$'
+  [ ! -e "$HOME/log" ]
+  run "$DOT" list a
+  [ "$status" -eq 2 ]
+  run "$DOT" list --dry-run
+  [ "$status" -eq 2 ]
+}
+
+# --- 요약 ---
+
+@test "summary reports success and dry-run" {
+  abc_conf
+  run "$DOT" apply
+  has "✓ apply: 3 ok"
+  run "$DOT" apply --dry-run
+  has "dry-run: nothing changed"
+}
+
+@test "summary after a failed apply shows what is left and how to retry" {
+  abc_conf
+  step b 'step_b_apply() { false; }'
+  run "$DOT" apply --prune --no-input
+  [ "$status" -eq 1 ]
+  has "✗ apply: 1 ok, 1 failed: b"
+  has "not run: c"
+  has "retry: dot apply b c --prune --no-input"
+}
+
+@test "summary after a failed doctor names every failed step" {
+  abc_conf
+  step a 'step_a_apply() { :; }' 'step_a_check() { dot::check x false; }'
+  step c 'step_c_apply() { :; }' 'step_c_check() { dot::check x false; }'
+  run "$DOT" doctor
+  [ "$status" -eq 1 ]
+  has "✗ doctor: 1 ok, 2 failed: a c"
+  has "next: dot apply a c"
+}
+
+# --- 비대화형 실행 ---
+
+# Runs a command in a pseudo-terminal.
+in_tty() { script -q /dev/null "$@" </dev/null; }
+
+interactive_conf() {
+  conf 'DOT_STEPS=(a)' "$@"
+  step a 'step_a_apply() {' \
+    'if dot::interactive; then echo prompt; else echo no-prompt; fi' \
+    'if [ -t 0 ]; then echo stdin-tty; else echo stdin-closed; fi' '}'
+}
+
+@test "dot::interactive is true in a terminal and false without one" {
+  interactive_conf
+  run in_tty "$DOT" apply
+  has "stdin-tty"
+  lacks "no-prompt"
+  run "$DOT" apply </dev/null
+  has "no-prompt"
+}
+
+@test "--no-input, DOT_NO_INPUT and dot.conf disable prompts in a terminal" {
+  interactive_conf
+  run in_tty "$DOT" apply --no-input
+  has "no-prompt"
+  has "stdin-closed"
+  run in_tty env DOT_NO_INPUT=1 "$DOT" apply
+  has "no-prompt"
+  interactive_conf ': "${DOT_NO_INPUT:=1}"'
+  run in_tty "$DOT" apply
+  has "no-prompt"
+  run in_tty env DOT_NO_INPUT=0 "$DOT" apply
+  lacks "no-prompt"
+}

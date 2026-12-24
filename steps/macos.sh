@@ -10,6 +10,8 @@
 # - https://grishy.dev/en/posts/macOS-setup-2025
 #
 
+step_macos_desc() { echo 'macOS 시스템 설정'; }
+
 step_macos_apply() {
   if [ "$DOT_DRY_RUN" = 1 ]; then
     dot::info "dry-run: macos step은 계획을 출력하지 않는다. 바뀌는 내용은 steps/macos.sh에 있다"

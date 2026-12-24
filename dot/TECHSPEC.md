@@ -45,9 +45,10 @@ Linux, 머신별 프로필, secret 관리, 템플릿, 실행 lock, completion, �
 ## 3. 명령 계약
 
 ```text
-dot apply  [STEP…] [--dry-run] [--prune]
-dot update [STEP…] [--dry-run]
-dot doctor [STEP…]
+dot apply  [STEP…] [--dry-run] [--prune] [--no-input]
+dot update [STEP…] [--dry-run] [--no-input]
+dot doctor [STEP…] [--no-input]
+dot list
 dot help
 ```
 
@@ -56,11 +57,15 @@ dot help
 | `apply` | `apply` | 선언된 상태로 맞춘다. 버전은 올리지 않는다 | 중단 |
 | `update` | `update` | 버전을 올린다 | 중단 |
 | `doctor` | `check` | 상태를 점검한다. 아무것도 바꾸지 않는다 | 다음 step 계속 실행 |
+| `list` | 없음 | step 이름, 실행 방식(`default`/`named`), 지원 명령, 설명을 출력한다 | 해당 없음 |
 
 STEP을 명시하면 입력 순서대로, 생략하면 `DOT_STEPS` 순서대로 실행한다. 선택 함수인 `update`나 `check`가 없으면 해당 step을 건너뛴다. 알 수 없는 명령, 옵션, step은 거부한다.
 
 - `--dry-run`: 변경 헬퍼가 실제 명령 대신 계획을 출력한다. 설정 로드와 step 함수 실행 자체는 진행된다.
 - `--prune`: 링크 헬퍼가 고아 링크를 제거한다. 생략하면 경고만 출력한다. `--dry-run`과 함께 쓰면 제거 계획만 출력한다.
+- `--no-input`: 묻지 않고 실행한다. `DOT_NO_INPUT=1`과 같으며 step의 stdin을 `/dev/null`로 바꾼다. `sudo`처럼 `/dev/tty`를 직접 여는 명령은 step이 먼저 막는다.
+
+실행이 끝나면 결과를 한 줄로 요약한다. 실패하면 실행하지 못한 step과 다음 명령을 stderr로 출력한다.
 
 종료 코드는 성공 `0`, step 실행 또는 점검 실패 `1`, 러너가 감지한 사용법·설정 오류 `2`다. 링크 매니페스트 오류는 해당 step의 실패로 처리한다.
 
@@ -80,10 +85,11 @@ STEP을 명시하면 입력 순서대로, 생략하면 `DOT_STEPS` 순서대로 
 
 - `DOT_STEPS`는 기본 실행 순서를 담는 Bash 배열이다.
 - `dot_env`는 선택 함수다. 실행할 phase가 있는 각 step 직전에 메인 셸에서 호출하며, 앞 step이 설치한 도구를 `PATH`에 반영하는 데 사용한다. 반복 호출해도 같은 환경을 만들고 `0`을 반환해야 한다. 실패하면 러너는 종료 코드 `2`로 중단한다.
+- `DOT_NO_INPUT`의 기본값을 정할 수 있다. 환경 변수를 덮지 않게 `: "${DOT_NO_INPUT:=1}"`로 쓴다.
 
 ### step
 
-모든 step은 `step_<name>_apply`를 정의한다. `step_<name>_update`와 `step_<name>_check`는 선택이다. 첫 step 실행 전에 `DOT_STEPS`와 명시한 STEP 모두의 이름, 파일, `_apply` 함수 존재 여부를 검사한다.
+모든 step은 `step_<name>_apply`를 정의한다. `step_<name>_update`와 `step_<name>_check`는 선택이다. `step_<name>_desc`도 선택이며 `dot list`에 표시할 설명 한 줄을 출력한다. 첫 step 실행 전에 `DOT_STEPS`와 명시한 STEP 모두의 이름, 파일, `_apply` 함수 존재 여부를 검사한다.
 
 `steps/`에 있지만 `DOT_STEPS`에 없는 step은 이름을 명시할 때만 실행한다. 각 step은 `DOT_ROOT`를 작업 디렉터리로 사용하고 stdin을 그대로 받는다.
 
@@ -91,6 +97,7 @@ step은 다음 규칙을 따른다.
 
 - `apply`의 멱등성과 `check`의 읽기 전용 동작은 step이 보장한다.
 - 상태를 바꾸는 명령은 `dot::run`이나 `dot::links_apply`를 거친다.
+- 사용자에게 묻기 전에 `dot::interactive`를 확인한다. 물을 수 없으면 건너뛴 내용과 대신 지정하는 방법을 출력한다.
 - dry-run에서는 앞선 변경이 실행되지 않는다. 그 결과에 의존하는 조회는 대상이 없으면 건너뛴다.
 - step 안에서 도구를 설치한 직후 환경 갱신이 필요하면 `dot_env`를 직접 다시 호출할 수 있다.
 
@@ -101,12 +108,13 @@ step은 다음 규칙을 따른다.
 | `dot::info MSG` | stdout으로 메시지를 출력한다 |
 | `dot::warn MSG` | stderr로 경고를 출력한다 |
 | `dot::has CMD` | 명령이 있으면 `0`, 없으면 `1`을 반환한다 |
+| `dot::interactive` | 사용자에게 물을 수 있으면 `0`을 반환한다. stdin과 stderr가 터미널이고 `--no-input`이 아니어야 한다 |
 | `dot::run CMD…` | 명령을 출력하고 실행한다. dry-run이면 출력만 하고 `0`을 반환한다 |
 | `dot::links_apply FILE` | 링크 매니페스트를 적용한다. 실패 항목이 있으면 `1`을 반환한다 |
 | `dot::links_check FILE` | 링크 매니페스트를 점검하고 실패를 기록한다. 반환값은 항상 `0`이다 |
 | `dot::check [--warn] LABEL CMD…` | 명령 성공 여부를 `✓`/`✗ LABEL`로 출력하고 실패를 기록한다. `--warn`은 종료 코드에 영향을 주지 않는다. 반환값은 항상 `0`이다 |
 
-링크 헬퍼의 FILE은 `DOT_ROOT` 기준 상대 경로다. step은 `DOT_ROOT`, `DOT_DRY_RUN`, `DOT_PRUNE`을 읽을 수 있다. 뒤의 둘은 러너가 옵션에 따라 `0` 또는 `1`로 설정한다.
+링크 헬퍼의 FILE은 `DOT_ROOT` 기준 상대 경로다. step은 `DOT_ROOT`, `DOT_DRY_RUN`, `DOT_PRUNE`, `DOT_NO_INPUT`을 읽을 수 있다. 뒤의 셋은 러너가 옵션에 따라 `0` 또는 `1`로 설정한다.
 
 점검 실패 기록은 현재 셸의 변수에 남는다. `dot::check`와 `dot::links_check`를 파이프의 별도 셸이나 `$( )` 안에서 호출하면 기록이 사라진다. 순회가 필요하면 `while … done < <(cmd)`를 사용한다.
 
@@ -191,7 +199,7 @@ Bats 테스트는 임시 `HOME`과 임시 설정 루트(`DOT_ROOT`)에서 실행
 | 영역 | 확인할 계약 |
 |---|---|
 | 링크 | 상태별 처리, `IN_ROOT` 보호, 재적용 시 변경 없음, dry-run 무변경, 공백 경로, 마지막 개행 생략, 동명 파일 백업, 고아 탐지와 `--prune`, 레포 원본 보호 |
-| 러너 | STEP 순서, 알 수 없는 이름 거부, 선택 phase 생략, 설정 오류 사전 감지, 환경 갱신, 작업 디렉터리와 stdin, 점검 종료 코드 |
+| 러너 | STEP 순서, 알 수 없는 이름 거부, 선택 phase 생략, 설정 오류 사전 감지, 환경 갱신, 작업 디렉터리와 stdin, 점검 종료 코드, `list`, 요약, 비대화형 실행 |
 | 실패 처리 | 실패 명령 뒤의 명령과 다음 변경 step이 실행되지 않음, 종료 코드 `1`, `doctor`의 다음 step 계속 실행 |
 | worktree | 변경 명령과 dry-run 거부, `doctor` 허용, `DOT_ALLOW_WORKTREE=1` 해제 |
 

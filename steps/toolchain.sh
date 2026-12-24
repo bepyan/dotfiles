@@ -4,6 +4,8 @@
 # shellcheck disable=SC2016 # ~/.zshrc에 그대로 쓰는 줄이다
 ZSHRC_LINE='source "$HOME/.config/zsh/init.zsh"'
 
+step_toolchain_desc() { echo '언어 런타임과 CLI, GitHub 로그인'; }
+
 step_toolchain_apply() {
   if ! grep -qF "$ZSHRC_LINE" "$HOME/.zshrc" 2>/dev/null; then
     dot::run bash -c 'printf "%s\n" "$1" >>"$HOME/.zshrc"' _ "$ZSHRC_LINE"

@@ -5,7 +5,7 @@ setup() {
   export HOME=$T/home
   export DOT_ROOT=$T/root
   export NO_COLOR=1
-  unset XDG_STATE_HOME DOT_ALLOW_WORKTREE
+  unset XDG_STATE_HOME DOT_ALLOW_WORKTREE DOT_NO_INPUT
   mkdir -p "$HOME" "$DOT_ROOT/steps"
   DOT=$BATS_TEST_DIRNAME/../bin/dot
 }
