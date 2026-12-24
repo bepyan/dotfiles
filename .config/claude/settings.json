@@ -59,5 +59,9 @@
   "theme": "dark",
   "autoCompactEnabled": false,
   "skipAutoPermissionPrompt": true,
-  "autoInstallIdeExtension": false
+  "autoInstallIdeExtension": false,
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  }
 }
