@@ -15,7 +15,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/bepyan/dotfiles/main/.se
 ```bash
 dot apply              # dot.conf의 DOT_STEPS를 순서대로 적용한다.
 dot apply --dry-run    # 바꾸지 않고 계획만 출력한다.
-dot apply brew --prune # Brewfile에 없는 패키지를 제거한다.
+dot apply brew --prune # Brewfile에 없는 패키지를 골라서 제거한다. 남긴 것은 local-Brewfile에 기록한다.
 dot update brew        # Homebrew 패키지를 업그레이드한다.
 dot doctor             # 점검만 한다.
 dot apply macos        # macOS 시스템 설정을 적용한다. 기본 실행에는 없다.

@@ -21,9 +21,8 @@ step_brew_apply() {
   fi
   dot::run brew__cursor_extensions
 
-  # Brewfile.vscode를 넘기면 거의 모든 패키지가 제거 대상이 된다.
-  if [ "$DOT_PRUNE" = 1 ]; then
-    brew__cat | dot::run brew bundle cleanup --force --file=-
+  if [ "$DOT_PRUNE" = 1 ] && [ "$DOT_DRY_RUN" = 0 ] && [ -t 0 ]; then
+    brew__prune
   else
     brew__report_cleanup
   fi
@@ -48,7 +47,7 @@ step_brew_check() {
     dot::check "$BREWFILE_LOCAL 항목이 모두 설치됨" \
       env HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --no-upgrade --file="$BREWFILE_LOCAL"
   fi
-  dot::check --warn "Brewfile에 없는 패키지 없음 (dot apply brew --prune으로 제거)" \
+  dot::check --warn "Brewfile에 없는 패키지 없음 (dot apply brew --prune으로 골라서 제거)" \
     brew__no_cleanup
 }
 
@@ -146,6 +145,65 @@ brew__record_group() {
   printf '%s' "$entries" | sed "s/^/$prefix/" >>"$BREWFILE_LOCAL"
 }
 
+brew__prune() {
+  local out line name candidates chosen
+  local taps='' packages='' choices='' keep='' keep_taps=''
+  if out=$(brew__no_cleanup 2>&1); then return 0; fi
+  if ! grep -q '^Would ' <<<"$out"; then
+    printf '%s\n' "$out" | sed 's/^/    /'
+    dot::warn "cleanup 대상을 조회하지 못했다"
+    return 1
+  fi
+
+  candidates=$(brew__candidates "$out")
+  while IFS= read -r line; do
+    case $line in
+      '') ;;
+      'tap '*) taps="$taps$line"$'\n' ;;
+      *) packages="$packages$line"$'\n' ;;
+    esac
+  done <<<"$candidates"
+
+  choices=$packages
+  while IFS= read -r line; do
+    name=$(cut -d'"' -f2 <<<"$line")
+    if [ -n "$line" ] && ! grep -qF -e "\"$name/" <<<"$packages"; then choices="$choices$line"$'\n'; fi
+  done <<<"$taps"
+
+  if [ -n "$choices" ]; then
+    if ! chosen=$(printf '%s' "$choices" | gum choose --no-limit --height 20 \
+      --header "제거할 항목 (x: 선택, enter: 확정, esc: 취소). 고르지 않으면 ${BREWFILE_LOCAL}에 남긴다"); then
+      dot::info "제거를 취소했다"
+      return 0
+    fi
+    while IFS= read -r line; do
+      if [ -n "$line" ] && ! grep -qxF -e "$line" <<<"$chosen"; then keep="$keep$line"$'\n'; fi
+    done <<<"$choices"
+    while IFS= read -r line; do
+      name=$(cut -d'"' -f2 <<<"$line")
+      if [ -n "$line" ] && grep -qF -e "\"$name/" <<<"$keep"; then keep_taps="$keep_taps$line"$'\n'; fi
+    done <<<"$taps"
+    keep=$keep_taps$keep
+  fi
+
+  if out=$(brew__no_cleanup "$keep" 2>&1); then
+    printf '%s' "$keep" >>"$BREWFILE_LOCAL"
+    return 0
+  fi
+  if ! grep -q '^Would ' <<<"$out"; then
+    printf '%s\n' "$out" | sed 's/^/    /'
+    dot::warn "cleanup 대상을 조회하지 못했다"
+    return 1
+  fi
+  brew__removals "$out" | sed 's/^/    /'
+  if ! gum confirm --default=false "위 항목을 제거할까?"; then
+    dot::info "제거를 취소했다"
+    return 0
+  fi
+  printf '%s' "$keep" >>"$BREWFILE_LOCAL"
+  brew__cat | dot::run brew bundle cleanup --force --formula --cask --tap --mas --file=-
+}
+
 # 아래 조회 함수는 읽기 전용이다.
 
 # cleanup은 Brewfile 하나만 받으므로 이 머신이 쓰는 목록을 합친다. Brewfile.vscode는 넣지 않는다.
@@ -154,8 +212,51 @@ brew__cat() {
   if [ -f "$BREWFILE_LOCAL" ]; then cat "$BREWFILE_LOCAL"; fi
 }
 
+# 종류를 제한하지 않으면 cleanup이 에디터 확장이나 npm 패키지까지 대상으로 삼는다.
 brew__no_cleanup() {
-  brew__cat | HOMEBREW_NO_AUTO_UPDATE=1 brew bundle cleanup --file=-
+  { brew__cat; printf '%s' "${1:-}"; } |
+    HOMEBREW_NO_AUTO_UPDATE=1 brew bundle cleanup --formula --cask --tap --mas --file=-
+}
+
+brew__removals() {
+  awk '/^Would |^Run / { show = /^Would (uninstall|untap)/ } show' <<<"$1"
+}
+
+# cleanup 출력에는 의존성이 섞여 있다. dump는 직접 설치한 것만 출력하므로 둘의 교집합을 쓴다.
+brew__candidates() {
+  local dump
+  dump=$(HOMEBREW_NO_AUTO_UPDATE=1 brew bundle dump --formula --cask --tap --mas --no-describe --no-restart --file=-) || return 1
+  awk '
+    !dumping && /^=== dump$/ { dumping = 1; next }
+    !dumping && /^(Would|Run) / {
+      kind = ""
+      if (/^Would uninstall formulae:/) kind = "brew"
+      if (/^Would uninstall casks:/) kind = "cask"
+      if (/^Would untap:/) kind = "tap"
+      if (/^Would uninstall Mac App Store apps:/) kind = "mas"
+      if (/^Would untrust formulae:/) kind = "trust brew"
+      if (/^Would untrust casks:/) kind = "trust cask"
+      next
+    }
+    !dumping {
+      if (kind == "mas") { sub(/\)$/, ""); sub(/.*\(/, "") }
+      if (kind != "") target[kind, $0] = 1
+      next
+    }
+    {
+      split($0, quoted, "\"")
+      key = name = base = quoted[2]
+      sub(/.*\//, "", base)
+      if ($1 == "tap") remote[name] = tolower(quoted[4])
+      if ($1 == "cask") key = base
+      if ($1 == "mas") { key = $0; sub(/.*id: /, "", key) }
+      if (!(($1, key) in target)) next
+      # URL로 추가한 tap의 패키지는 dump에 trusted가 빠진다. 이미 신뢰한 것만 이어 간다.
+      tap = substr(name, 1, length(name) - length(base) - 1)
+      if (!/trusted:/ && remote[tap] != "" && (("trust " $1), remote[tap] "/" base) in target) $0 = $0 ", trusted: true"
+      print
+    }
+  ' <<<"$1"$'\n=== dump\n'"$dump"
 }
 
 # 제거 대상이 있어도, 조회가 실패해도 종료 코드는 1이다. 보고만 하고 실패시키지 않는다.
@@ -163,10 +264,11 @@ brew__report_cleanup() {
   local out
   if ! dot::has brew; then return 0; fi
   if out=$(brew__no_cleanup 2>&1); then return 0; fi
-  printf '%s\n' "$out" | sed 's/^/    /'
   if grep -q '^Would ' <<<"$out"; then
-    dot::warn "Brewfile에 없는 항목이 있다. dot apply brew --prune으로 제거한다"
+    brew__removals "$out" | sed 's/^/    /'
+    dot::warn "Brewfile에 없는 항목이 있다. 터미널에서 dot apply brew --prune으로 골라서 제거한다"
   else
+    printf '%s\n' "$out" | sed 's/^/    /'
     dot::warn "cleanup 대상을 조회하지 못했다"
   fi
 }
