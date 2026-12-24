@@ -102,7 +102,7 @@ brew__choose_optional() {
       dot::info "${titles[$i]}"
       printf '%s' "${groups[$i]}" | sed 's/^/      /'
     done
-    chosen=$(gum choose --no-limit --header "설치할 선택 패키지 (space: 선택, enter: 확정)" "${titles[@]}")
+    chosen=$(gum choose --no-limit --header "설치할 선택 패키지 (x: 선택, enter: 확정)" "${titles[@]}")
   fi
 
   for i in "${!titles[@]}"; do
