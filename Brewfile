@@ -1,30 +1,35 @@
-##############################################################
-##### Settings
+# 구역 제목(`# === ... ===`)은 steps/brew.sh가 읽는다.
 
-# better cask upgrading (see `cu`)
-tap "buo/cask-upgrade", trusted: { command: "cu" }
+# === 필수 ===
+# 이 레포의 설정과 step이 쓴다. 묻지 않고 설치한다.
 
-##############################################################
-##### Unix tools
+tap "buo/cask-upgrade", trusted: { command: "cu" }  # brew cu
 
-brew "bash"        # esp. when you run scripts macOS is still on 3.2
-brew "bat"         # replace cat
-brew "fd"          # replace find
-brew "duti"        # default app for file
-brew "jq"          # for phrasing JSON
-brew "ripgrep"     # replace grep
-brew "tree"        # for visualize directory
-brew "macos-trash" # replace rm (keg-only)
-brew "mole"        # macOS cleaner (`mo`)
-
+brew "gum"          # 패키지 선택 화면
+brew "mas"          # App Store 앱 설치
+brew "gh"
+brew "git"
+brew "git-lfs"
+brew "jq"
+brew "duti"         # 기본 앱 지정
+brew "macos-trash"  # rm 대체
 brew "zsh"
-brew "zsh-autosuggestions"      # → activated in .config/zsh/init.zsh
-brew "zsh-syntax-highlighting"  # → activated in .config/zsh/init.zsh
+brew "zsh-autosuggestions"
+brew "zsh-syntax-highlighting"
 
-##############################################################
-##### Mac apps
+# === 선택: 기본 설치 ===
+# 선택 화면에서 미리 체크되어 있다.
 
-brew "mas"
+brew "bash"     # macOS 기본 bash는 3.2
+brew "bat"      # cat 대체
+brew "fd"       # find 대체
+brew "ripgrep"  # grep 대체
+brew "tree"
+brew "mole"     # macOS 정리 (mo)
+brew "go"
+brew "docker"
+brew "mkcert"
+
 mas "Xcode", id: 497799835
 mas "RunCat Neo", id: 6757801838
 mas "Gifox 2", id: 1461845568
@@ -33,7 +38,7 @@ mas "한글오피스 Viewer", id: 416746898
 cask "ghostty"
 cask "hyperkey"
 cask "google-chrome"
-cask "aside"  # CLI는 steps/toolchain.sh
+cask "aside"
 cask "thaw"
 cask "notion-calendar"
 cask "notion"
@@ -42,37 +47,21 @@ cask "raycast"
 cask "rectangle"
 cask "scroll-reverser"
 cask "shottr"
+cask "grok-build-app"  # Cursor
+cask "codex"
+cask "paseo"
 
 cask "font-pretendard"
 cask "font-d2coding"
 
-##############################################################
-##### development
+# === 선택: 기본 제외 ===
+# 선택 화면에서 체크되어 있지 않다.
 
-brew "gh"
-brew "git-lfs"
-brew "git"
-brew "go"
-brew "docker"
-brew "mkcert"
-
-cask "grok-build-app"  # Cursor
-# cask "claude-code"    # → installed in steps/toolchain.sh
-cask "codex"
-cask "paseo"
-
-##############################################################
-##### CLI tools
-
-# gum: 대화형 프롬프트 (Brewfile.optional 선택 — steps/brew.sh)
-brew "gum"
-
-##############################################################
-##### Helpful commands
-
-# https://gist.github.com/ChristopherA/a579274536aab36ea9966f301ff14f3f
-
-# track transitive dependencies
-# brew deps --tree --installed asdf
-
-# see steps/brew.sh for how this file is applied
+mas "KakaoTalk", id: 869223134  # 카톡
+brew "libavif"   # vault-gallery
+brew "exiftool"  # vault-gallery
+brew "ffmpeg"    # vault-gallery
+brew "yt-dlp"    # textify
+mas "Okta Verify", id: 490179405  # 회사
+cask "android-platform-tools"  # android emulator
+cask "android-studio"          # android emulator

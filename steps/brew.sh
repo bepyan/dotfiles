@@ -1,8 +1,8 @@
 # shellcheck shell=bash
-# Homebrew 패키지·앱·에디터 확장과 Xcode 초기 설정. 목록은 Brewfile, Brewfile.vscode, Brewfile.optional.
+# Homebrew 패키지·앱·에디터 확장과 Xcode 초기 설정. 목록은 Brewfile, Brewfile.vscode.
 
 XCODE_DEVELOPER=/Applications/Xcode.app/Contents/Developer
-# Brewfile.optional에서 이 머신이 고른 결과. 다시 고르려면 해당 줄을 지운다.
+# 이 머신의 선택. `# + 항목`은 설치, `# 항목`은 거절이고 지우면 다시 묻는다. 주석이 아닌 줄은 이 머신에만 두는 패키지다.
 BREWFILE_LOCAL=local-Brewfile
 
 step_brew_apply() {
@@ -14,12 +14,13 @@ step_brew_apply() {
   fi
 
   dot::run brew analytics off
-  dot::run brew bundle install --no-upgrade -v --file=Brewfile
+  # 선택 화면에 필요한 gum이 필수 구역에 있다.
+  dot::run brew__install brew__required
   brew__choose_optional
-  if [ -f "$BREWFILE_LOCAL" ]; then
-    dot::run brew bundle install --no-upgrade -v --file="$BREWFILE_LOCAL"
+  dot::run brew__install brew__list
+  if brew__list | grep -xF 'cask "grok-build-app"' >/dev/null; then
+    dot::run brew__cursor_extensions
   fi
-  dot::run brew__cursor_extensions
 
   if [ "$DOT_PRUNE" = 1 ] && [ "$DOT_DRY_RUN" = 0 ] && [ -t 0 ]; then
     brew__prune
@@ -41,12 +42,8 @@ step_brew_check() {
     dot::check "Homebrew 설치됨" false
     return 0
   fi
-  dot::check "Brewfile 항목이 모두 설치됨" \
-    env HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --no-upgrade --file=Brewfile
-  if [ -f "$BREWFILE_LOCAL" ]; then
-    dot::check "$BREWFILE_LOCAL 항목이 모두 설치됨" \
-      env HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --no-upgrade --file="$BREWFILE_LOCAL"
-  fi
+  dot::check "필수 항목과 이 머신이 고른 항목이 모두 설치됨" brew__installed
+  dot::check --warn "고르지 않은 선택 패키지 없음 (dot apply brew로 고름)" brew__all_decided
   dot::check --warn "Brewfile에 없는 패키지 없음 (dot apply brew --prune으로 골라서 제거)" \
     brew__no_cleanup
 }
@@ -61,56 +58,62 @@ brew__admin() {
   dot::run sudo -v
 }
 
+brew__install() {
+  "$1" | brew bundle install --no-upgrade -v --file=-
+}
+
 # brew bundle은 PATH에서 code, codium, cursor 순으로 찾은 CLI에 확장을 설치한다.
 # ~/.local/bin/cursor(Cursor Agent 중계 스크립트)는 brew 안에서 Cursor를 찾지 못하므로 Homebrew bin을 앞에 둔다.
 brew__cursor_extensions() {
   PATH="$(brew --prefix)/bin:$PATH" brew bundle install --no-upgrade -v --file=Brewfile.vscode
 }
 
-# Brewfile.optional을 빈 줄로 나눈 묶음 단위로 고른다. 묶음의 첫 주석 줄이 제목이다.
-# local-Brewfile에 아직 없는 줄이 있는 묶음만 고른다. DOT_BREW_OPTIONAL(쉼표로 구분한 제목, 빈 값은 모두 거절)이 있으면 묻지 않는다.
+# DOT_BREW_OPTIONAL(쉼표로 구분한 패키지 이름, 빈 값은 모두 거절)이 있으면 묻지 않는다.
 brew__choose_optional() {
-  local line title='' entries='' chosen i prefix verdict
-  local all='' titles=() groups=()
-  while IFS= read -r line <&3; do
-    case $line in
-      '')
-        brew__add_group
-        title='' entries=''
-        ;;
-      '#'*) if [ -z "$title" ]; then title=${line#\# }; fi ;;
-      *) entries="$entries$line"$'\n' ;;
-    esac
-  done 3<Brewfile.optional
-  brew__add_group
-  if [ ${#titles[@]} -eq 0 ]; then return 0; fi
+  local default entry note label name i installed prefix verdict
+  local entries=() labels=() names=() preselected='' chosen=''
+  while IFS=$'\t' read -r default entry note; do
+    name=$(cut -d'"' -f2 <<<"$entry")
+    # gum --selected가 쉼표로 항목을 나누므로 라벨에서 쉼표를 뺀다.
+    label=$(tr -d ',' <<<"${entry%% *} $name${note:+  ($note)}")
+    entries+=("$entry") names+=("$name") labels+=("$label")
+    if [ "$default" = 1 ]; then preselected="$preselected$label,"; fi
+  done < <(brew__undecided)
+  if [ ${#entries[@]} -eq 0 ]; then return 0; fi
 
   if [ -n "${DOT_BREW_OPTIONAL+x}" ]; then
     chosen=$(printf '%s\n' "$DOT_BREW_OPTIONAL" | tr ',' '\n' | sed 's/^ *//; s/ *$//; /^$/d')
-    while IFS= read -r line; do
-      if [ -n "$line" ] && ! grep -qxF -e "$line" <<<"$all"; then
-        dot::warn "DOT_BREW_OPTIONAL: Brewfile.optional에 없는 묶음: $line"
+    while IFS= read -r name; do
+      if [ -n "$name" ] && ! brew__optional | cut -d'"' -f2 | grep -xF -e "$name" >/dev/null; then
+        dot::warn "DOT_BREW_OPTIONAL: Brewfile의 선택 구역에 없는 패키지: $name"
         return 1
       fi
     done <<<"$chosen"
   elif [ "$DOT_DRY_RUN" = 1 ] || [ ! -t 0 ]; then
-    dot::warn "고르지 않은 선택 패키지: $(brew__join "${titles[@]}") (터미널에서 dot apply brew로 고르거나 DOT_BREW_OPTIONAL로 넘긴다)"
+    dot::warn "고르지 않은 선택 패키지: $(brew__join "${names[@]}") (터미널에서 dot apply brew로 고르거나 DOT_BREW_OPTIONAL로 넘긴다)"
     return 0
   else
-    for i in "${!titles[@]}"; do
-      dot::info "${titles[$i]}"
-      printf '%s' "${groups[$i]}" | sed 's/^/      /'
+    installed=$(brew__dump | brew__key)
+    for i in "${!entries[@]}"; do
+      if grep -qxF -e "$(brew__key <<<"${entries[$i]}")" <<<"$installed"; then
+        preselected="$preselected${labels[$i]},"
+      fi
     done
-    chosen=$(gum choose --no-limit --header "설치할 선택 패키지 (x: 선택, enter: 확정)" "${titles[@]}")
+    if ! chosen=$(printf '%s\n' "${labels[@]}" | gum choose --no-limit --height 25 --selected "${preselected%,}" \
+      --header "이 머신에 둘 패키지 (x: 선택/해제, enter: 확정, esc: 취소)"); then
+      dot::warn "선택을 취소했다"
+      return 1
+    fi
+    names=("${labels[@]}")
   fi
 
-  for i in "${!titles[@]}"; do
+  for i in "${!entries[@]}"; do
     prefix='# ' verdict=거절
-    if grep -qxF -e "${titles[$i]}" <<<"$chosen"; then prefix='' verdict=설치; fi
+    if grep -qxF -e "${names[$i]}" <<<"$chosen"; then prefix='# + ' verdict=설치; fi
     if [ "$DOT_DRY_RUN" = 1 ]; then
-      dot::info "[dry-run] $verdict: ${titles[$i]}"
+      dot::info "[dry-run] $verdict: ${names[$i]}"
     else
-      brew__record_group "${groups[$i]}" "$prefix"
+      printf '%s%s\n' "$prefix" "${entries[$i]}" >>"$BREWFILE_LOCAL"
     fi
   done
 }
@@ -118,31 +121,6 @@ brew__choose_optional() {
 brew__join() {
   local IFS=,
   printf '%s' "$*"
-}
-
-# brew__choose_optional의 title, entries를 읽어 아직 고르지 않은 묶음이면 titles, groups에 넣는다.
-brew__add_group() {
-  local line
-  all="$all$title"$'\n'
-  while IFS= read -r line; do
-    if [ -n "$line" ] && ! grep -qxF -e "$line" -e "# $line" "$BREWFILE_LOCAL" 2>/dev/null; then
-      titles+=("$title")
-      groups+=("$entries")
-      return 0
-    fi
-  done <<<"$entries"
-}
-
-# 묶음의 기록을 바꾼다. 거절한 줄은 주석으로 남겨 다시 묻지 않는다.
-brew__record_group() {
-  local entries=$1 prefix=$2
-  if [ -f "$BREWFILE_LOCAL" ]; then
-    { printf '%s' "$entries" | sed 's/^/# /'; printf '%s' "$entries"; } >"$BREWFILE_LOCAL.tmp"
-    grep -vxF -f "$BREWFILE_LOCAL.tmp" "$BREWFILE_LOCAL" >"$BREWFILE_LOCAL.new" || true
-    mv "$BREWFILE_LOCAL.new" "$BREWFILE_LOCAL"
-    rm "$BREWFILE_LOCAL.tmp"
-  fi
-  printf '%s' "$entries" | sed "s/^/$prefix/" >>"$BREWFILE_LOCAL"
 }
 
 brew__prune() {
@@ -206,10 +184,60 @@ brew__prune() {
 
 # 아래 조회 함수는 읽기 전용이다.
 
-# cleanup은 Brewfile 하나만 받으므로 이 머신이 쓰는 목록을 합친다. Brewfile.vscode는 넣지 않는다.
+brew__required() { awk '/^# === 선택/ { exit } { print }' Brewfile; }
+
+# 선택 구역의 항목을 `기본 선택(1/0)<TAB>항목<TAB>설명`으로 출력한다.
+brew__optional() {
+  awk '
+    /^# === 선택/ { optional = 1; default = !/제외/ }
+    !optional || /^#/ || /^[[:space:]]*$/ { next }
+    {
+      note = ""
+      if (match($0, /[[:space:]]+# */)) { note = substr($0, RSTART + RLENGTH); $0 = substr($0, 1, RSTART - 1) }
+      print default "\t" $0 "\t" note
+    }
+  ' Brewfile
+}
+
+brew__undecided() {
+  local default entry note
+  while IFS=$'\t' read -r default entry note; do
+    if ! grep -qxF -e "$entry" -e "# $entry" -e "# + $entry" "$BREWFILE_LOCAL" 2>/dev/null; then
+      printf '%s\t%s\t%s\n' "$default" "$entry" "$note"
+    fi
+  done < <(brew__optional)
+}
+
+brew__all_decided() { [ -z "$(brew__undecided)" ]; }
+
+# 이 머신에 있어야 할 항목. 고른 뒤에 Brewfile에서 사라진 항목은 빠진다.
+brew__list() {
+  local entry
+  brew__required
+  if [ ! -f "$BREWFILE_LOCAL" ]; then return 0; fi
+  while IFS=$'\t' read -r _ entry _; do
+    if grep -qxF -e "# + $entry" "$BREWFILE_LOCAL"; then printf '%s\n' "$entry"; fi
+  done < <(brew__optional)
+  cat "$BREWFILE_LOCAL"
+}
+
+brew__installed() {
+  brew__list | HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --no-upgrade --file=-
+}
+
+# 아직 고르지 않은 항목은 제거 대상이 되지 않게 넣는다. Brewfile.vscode는 넣지 않는다.
 brew__cat() {
-  cat Brewfile
-  if [ -f "$BREWFILE_LOCAL" ]; then cat "$BREWFILE_LOCAL"; fi
+  brew__list
+  brew__undecided | cut -f2
+}
+
+brew__dump() {
+  HOMEBREW_NO_AUTO_UPDATE=1 brew bundle dump --formula --cask --tap --mas --no-describe --no-restart --file=-
+}
+
+# Brewfile 줄을 비교용 키로 바꾼다. App Store 앱은 언어에 따라 이름이 달라 id로 비교한다.
+brew__key() {
+  sed -E 's/^mas .*id: ([0-9]+).*/mas \1/; s/^([a-z]+) "([^"]*)".*/\1 \2/'
 }
 
 # 종류를 제한하지 않으면 cleanup이 에디터 확장이나 npm 패키지까지 대상으로 삼는다.
@@ -225,7 +253,7 @@ brew__removals() {
 # cleanup 출력에는 의존성이 섞여 있다. dump는 직접 설치한 것만 출력하므로 둘의 교집합을 쓴다.
 brew__candidates() {
   local dump
-  dump=$(HOMEBREW_NO_AUTO_UPDATE=1 brew bundle dump --formula --cask --tap --mas --no-describe --no-restart --file=-) || return 1
+  dump=$(brew__dump) || return 1
   awk '
     !dumping && /^=== dump$/ { dumping = 1; next }
     !dumping && /^(Would|Run) / {
