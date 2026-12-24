@@ -16,14 +16,7 @@ step_macos_apply() {
     return 0
   fi
 
-  YELLOW='\033[1;33m' # switching section
-  GRAY='\033[1;30m'   # info
-  PURPLE='\033[1;35m' # making change
-  NC='\033[0m'        # No Color
-
-  log() { echo -e "${GRAY}---- $1${NC}"; }
-
-  echo -e "\n${YELLOW}---- MacOS related changes${NC}"
+  log() { dot::info "  $1"; }
 
   OS_VERSION=$(sw_vers -productVersion)
   log "Detected macOS version: $OS_VERSION"
@@ -51,7 +44,7 @@ step_macos_apply() {
   # Finder                                                                      #
   ###############################################################################
 
-  echo -e "${PURPLE}---- Configuring Finder settings...${NC}"
+  dot::info "Configuring Finder settings..."
 
   log "Quit Finder via ⌘Q"
   defaults write com.apple.finder QuitMenuItem -bool true
@@ -91,7 +84,7 @@ step_macos_apply() {
   # Dock
   ###############################################################################
 
-  echo -e "${PURPLE}---- Configuring Dock settings...${NC}"
+  dot::info "Configuring Dock settings..."
 
   log "Dock autohide delay: 0"
   defaults write com.apple.dock autohide-delay -float 0
@@ -104,7 +97,7 @@ step_macos_apply() {
   # Date & Time
   ###############################################################################
 
-  echo -e "${PURPLE}---- Configuring Date & Time settings...${NC}"
+  dot::info "Configuring Date & Time settings..."
 
   log "24-hour time (user)"
   defaults write NSGlobalDomain AppleICUForce24HourTime -bool true
@@ -117,7 +110,7 @@ step_macos_apply() {
   # Trackpad
   ###############################################################################
 
-  echo -e "${PURPLE}---- Configuring Trackpad settings...${NC}"
+  dot::info "Configuring Trackpad settings..."
 
   log "Three-finger drag"
   defaults write com.apple.AppleMultitouchTrackpad TrackpadThreeFingerDrag -bool true
@@ -126,7 +119,7 @@ step_macos_apply() {
   # Keyboard
   ###############################################################################
 
-  echo -e "${PURPLE}---- Configuring Keyboard settings...${NC}"
+  dot::info "Configuring Keyboard settings..."
 
   log "Caps Lock → No Action"
   defaults -currentHost write -g com.apple.keyboard.modifiermapping.0-0-0 -array \
@@ -157,7 +150,7 @@ EOF
   # Power
   ###############################################################################
 
-  echo -e "${PURPLE}---- Configuring Power settings...${NC}"
+  dot::info "Configuring Power settings..."
 
   log "No system sleep on AC (display may still sleep)"
   if [ "$admin" = 1 ]; then
@@ -168,7 +161,7 @@ EOF
   # Activity Monitor
   ###############################################################################
 
-  echo -e "${PURPLE}---- Configuring Activity Monitor settings...${NC}"
+  dot::info "Configuring Activity Monitor settings..."
 
   log "Show all processes"
   defaults write com.apple.ActivityMonitor ShowCategory -int 0
@@ -182,7 +175,7 @@ EOF
   # Default apps
   ###############################################################################
 
-  echo -e "${PURPLE}---- Configuring default apps...${NC}"
+  dot::info "Configuring default apps..."
 
   # extension → app path (add entries here)
   DEFAULT_APP="/Applications/Cursor.app"
@@ -213,7 +206,7 @@ EOF
   # PRIVACY & SECURITY
   ###############################################################################
 
-  echo -e "${PURPLE}---- Configuring Privacy & Security settings...${NC}"
+  dot::info "Configuring Privacy & Security settings..."
 
   log "Disable Spotlight web search"
   defaults write com.apple.lookup.shared LookupSuggestionsDisabled -bool true
@@ -222,5 +215,5 @@ EOF
 
   ###############################################################################
 
-  echo -e "\n${GRAY}---- macOS related changes done. Note that some of these changes require a logout/restart to take effect.${NC}\n"
+  dot::info "Done. Some changes require a logout or restart to take effect."
 }
